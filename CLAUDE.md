@@ -125,7 +125,7 @@ Exported data carries `schemaVersion` and goes through a migration function.
 ## Milestones
 
 - [x] **M0** Monorepo scaffold, tooling (ESLint, Prettier, TS strict), CLAUDE.md, README with Windows/macOS setup, scripts (`dev`, `test`, `build`, `android`).
-- [ ] **M1** `packages/core`: types, time engine, validator, share codec, backup, with thorough Vitest tests.
+- [x] **M1** `packages/core`: types, time engine, validator, share codec, backup, with thorough Vitest tests.
 - [ ] **M2** App shell: design system, i18n, theme, Dexie, onboarding, manual entry, Today + Week views. Runs as PWA.
 - [ ] **M3** Capacitor Android + native plugin: notifications, exact alarms with permission flow, reboot rescheduling, vacation mode, battery helper.
 - [ ] **M4** Glance home-screen widget.
