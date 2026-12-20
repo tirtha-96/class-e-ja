@@ -18,7 +18,8 @@ for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
             print((a + c) // 2, (b + d) // 2)
             break' "$1") && [ -n "${x:-}" ] && { adb shell input tap "$x" "$y"; echo "tapped: $1"; sleep 2; return 0; }
     # It may be below the fold, as on a small screen: scroll down like a person would.
-    adb shell input swipe 300 900 300 300 300
+    read -r w h < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
+    adb shell input swipe $((w / 2)) $((h * 7 / 10)) $((w / 2)) $((h * 3 / 10)) 300
     sleep 1
   done
   echo "NOT FOUND: $1"; screen > "$OUT/missing.xml"; shot missing; return 1

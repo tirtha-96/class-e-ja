@@ -37,7 +37,7 @@ export default function Onboarding() {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-6 p-6 pt-[max(3rem,env(safe-area-inset-top))]">
+    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-6 px-6 pt-[max(3rem,env(safe-area-inset-top))]">
       <p className="text-sm font-semibold text-muted">
         {t('onboarding.step', { n: format.num(step + 1), total: format.num(3) })}
       </p>
@@ -55,7 +55,7 @@ export default function Onboarding() {
             onToggle={(value) => void apply({ settings: { language: value } })}
           />
           <p className="text-muted">{t('onboarding.promise')}</p>
-          <Button className="mt-auto" onClick={() => setStep(1)}>
+          <Button className="sticky bottom-4 mt-auto" onClick={() => setStep(1)}>
             {t('common.next')}
           </Button>
         </>
@@ -85,7 +85,7 @@ export default function Onboarding() {
             value={form.section}
             onChange={(event) => set({ section: event.target.value })}
           />
-          <div className="mt-auto flex gap-2">
+          <div className="sticky bottom-0 -mx-6 mt-auto flex gap-2 bg-page px-6 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Button variant="secondary" onClick={() => setStep(0)}>
               {t('common.back')}
             </Button>
@@ -116,7 +116,7 @@ export default function Onboarding() {
               </button>
             ))}
           </div>
-          <div className="mt-auto flex gap-2">
+          <div className="sticky bottom-0 -mx-6 mt-auto flex gap-2 bg-page px-6 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Button variant="secondary" onClick={() => setStep(1)}>
               {t('common.back')}
             </Button>
