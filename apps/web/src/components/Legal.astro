@@ -1,0 +1,61 @@
+---
+import type { Language } from '@class-e-ja/core';
+import { CONTACT_EMAIL, translations } from '../i18n';
+import Base from '../layouts/Base.astro';
+
+interface Props {
+  language: Language;
+  page: 'privacy' | 'terms';
+}
+
+const { language, page } = Astro.props;
+const t = translations[language];
+const { title, intro, sections } = t[page];
+---
+
+<Base language={language} title={`${title} — ${t.name}`} description={intro} page={page}>
+  <main class="wrap">
+    <h1>{title}</h1>
+    <p class="muted">{t.updated}</p>
+    <p class="intro">{intro}</p>
+    {sections.map((section) => (
+      <section>
+        <h2>{section.title}</h2>
+        <p>{section.text}</p>
+      </section>
+    ))}
+    {CONTACT_EMAIL && (
+      <section>
+        <h2>{t.contactTitle}</h2>
+        <a class="tap" href={`mailto:${CONTACT_EMAIL}`}>
+          {CONTACT_EMAIL}
+        </a>
+      </section>
+    )}
+  </main>
+</Base>
+
+<style>
+  main {
+    max-width: 720px;
+    margin-top: 32px;
+  }
+  .muted {
+    margin-top: 8px;
+    color: var(--muted);
+  }
+  .intro {
+    margin-top: 24px;
+    font-size: 1.125rem;
+  }
+  section {
+    margin-top: 32px;
+  }
+  h2 {
+    margin-bottom: 8px;
+    font-size: 1.25rem;
+  }
+  .tap {
+    padding-inline: 0;
+  }
+</style>

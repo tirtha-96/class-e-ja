@@ -4,6 +4,7 @@ import { App } from './App';
 import { load } from './data/store';
 import './i18n';
 import { watchAppearance } from './lib/appearance';
+import { watchInstall } from './lib/install';
 import { startNativeApp } from './native/app';
 import { startNativeSync } from './native/sync';
 import { startQueue } from './scan/queue';
@@ -18,6 +19,7 @@ void load().then(() => {
   void startQueue();
 });
 startNativeApp();
+watchInstall();
 
 createRoot(root).render(
   <StrictMode>

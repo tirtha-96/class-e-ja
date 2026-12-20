@@ -9,9 +9,10 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Icon } from '../components/Icon';
-import { Card, Empty, IconLink, LinkButton, Page } from '../components/ui';
+import { Button, Card, Empty, IconLink, LinkButton, Page } from '../components/ui';
 import { useRoutine, useSettings } from '../data/store';
 import { useFormat } from '../lib/format';
+import { dismissInstall, install, useInstall } from '../lib/install';
 import { useEngineOptions, useNow } from '../lib/time';
 import { useNativeStatus } from '../native/sync';
 import { canScan } from '../scan/api';
@@ -151,6 +152,26 @@ function ReminderBanner() {
   );
 }
 
+function InstallCard() {
+  const { t } = useTranslation();
+  const event = useInstall((state) => state.event);
+  if (!event) return null;
+  return (
+    <Card className="flex flex-col gap-3">
+      <p className="font-medium">{t('install.text')}</p>
+      <div className="flex gap-2">
+        <Button variant="secondary" onClick={dismissInstall}>
+          {t('install.later')}
+        </Button>
+        <Button className="flex-1" onClick={() => void install(event)}>
+          <Icon name="download" />
+          {t('install.button')}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
 export function Today() {
   const { t } = useTranslation();
   const format = useFormat();
@@ -213,6 +234,7 @@ export function Today() {
                   : t('today.free')}
             </Card>
           )}
+          <InstallCard />
         </>
       )}
     </Page>

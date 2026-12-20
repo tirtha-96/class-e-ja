@@ -55,13 +55,15 @@ Open <http://localhost:5173>.
 | `npm run format`        | Format everything with Prettier                                    |
 | `npm run build`         | Production builds of the app, landing page and Worker              |
 | `npm run check`         | Format check, lint, typecheck, tests, coverage and build, in order |
-| `npm run android`       | Build and run on an Android device or emulator (from milestone M3) |
+| `npm run android`       | Build and run on an Android device or emulator                     |
 
 The browser tests need a one-time download: `npx playwright install chromium`.
 
+If you rename or move the project folder, run `npm install` again: it links the packages by their full path.
+
 ## Android
 
-Not needed until milestone M3. You will need [Android Studio](https://developer.android.com/studio), which includes the Android SDK and a suitable JDK. Then set `JAVA_HOME` to that JDK:
+You need [Android Studio](https://developer.android.com/studio), which includes the Android SDK and a suitable JDK. Then set `JAVA_HOME` to that JDK:
 
 ```powershell
 # Windows (open a new terminal afterwards)
@@ -75,6 +77,19 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 
 If the SDK is not in Android Studio's default location, set `ANDROID_HOME` too.
 
+Unit tests need a folder name without `!`: see [docs/android-release.md](docs/android-release.md).
+
+## Scanning on your own computer
+
+1. Copy `workers/api/.dev.vars.example` to `workers/api/.dev.vars` and add a Gemini key.
+2. Run `npm run dev:api` and `npm run dev` in two terminals.
+
+## Publishing
+
+- [Deploy the server and websites](docs/deploy.md)
+- [Build the Android release](docs/android-release.md)
+- [Google Play checklist](docs/play-store.md)
+
 ## Secrets
 
-Never commit secrets. For local Worker development, copy `workers/api/.dev.vars.example` to `workers/api/.dev.vars`, which is git-ignored. The Gemini key is first used in milestone M6.
+Never commit secrets. For local Worker development, copy `workers/api/.dev.vars.example` to `workers/api/.dev.vars`, which is git-ignored. Values in `apps/*/.env` are public: they end up in the app and the website.

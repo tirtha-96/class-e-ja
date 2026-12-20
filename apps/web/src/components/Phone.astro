@@ -1,0 +1,102 @@
+---
+import type { translations } from '../i18n';
+
+interface Props {
+  mock: (typeof translations)['bn']['home']['mock'];
+}
+
+const { mock } = Astro.props;
+---
+
+{/* A drawing of the Today screen. Real text stays sharp and needs no image download. */}
+<div class="phone" role="img" aria-label={mock.label}>
+  <div aria-hidden="true">
+    <p class="day">{mock.day}</p>
+    <div class="hero">
+      <p>{mock.next}</p>
+      <p class="title">{mock.title}</p>
+      <p>
+        {mock.time} · {mock.room}
+      </p>
+      <hr />
+      <p>{mock.starts}</p>
+      <p class="count">{mock.countdown}</p>
+    </div>
+    {mock.rows.map((row, i) => (
+      <>
+        {i === 1 && <p class="gap">{mock.gap}</p>}
+        <div class="row">
+          <span style={`background:${row.color}`} />
+          <div>
+            <p>
+              <strong>{row.title}</strong>
+            </p>
+            <p>{row.time}</p>
+          </div>
+        </div>
+      </>
+    ))}
+  </div>
+</div>
+
+<style>
+  .phone {
+    width: min(100%, 320px);
+    padding: 28px 16px 32px;
+    border: 8px solid light-dark(#1c1917, #44403c);
+    border-radius: 44px;
+    margin-inline: auto;
+    background: var(--page);
+    box-shadow: 0 32px 64px -24px rgb(49 46 129 / 45%);
+    font-size: 0.875rem;
+  }
+  .day {
+    margin-bottom: 12px;
+    font-size: 1.375rem;
+    font-weight: 700;
+  }
+  .hero {
+    padding: 18px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+    background: var(--accent);
+    color: #e0e7ff;
+  }
+  .hero hr {
+    border: 0;
+    border-top: 1px solid #818cf8;
+    margin-block: 12px;
+  }
+  .title {
+    color: #fff;
+    font-size: 1.375rem;
+    font-weight: 700;
+  }
+  .count {
+    color: #fff;
+    font-size: 2rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .row {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    margin-top: 8px;
+    background: var(--card);
+  }
+  .row span {
+    width: 5px;
+    border-radius: 3px;
+  }
+  .row div p:last-child,
+  .gap {
+    color: var(--muted);
+  }
+  .gap {
+    padding: 8px 0 0 14px;
+  }
+</style>

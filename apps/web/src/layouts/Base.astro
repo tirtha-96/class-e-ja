@@ -1,14 +1,20 @@
 ---
 import type { Language } from '@class-e-ja/core';
+import { pathFor, translations } from '../i18n';
 import '../styles/global.css';
 
 interface Props {
   language: Language;
   title: string;
   description: string;
+  /** Path without language, like "privacy". */
+  page?: string;
 }
 
-const { language, title, description } = Astro.props;
+const { language, title, description, page = '' } = Astro.props;
+const t = translations[language];
+const other = language === 'bn' ? 'en' : 'bn';
+const url = (path: string) => (Astro.site ? new URL(path, Astro.site).href : path);
 ---
 
 <!doctype html>
@@ -17,10 +23,65 @@ const { language, title, description } = Astro.props;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    <meta name="theme-color" content="#4F46E5" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={url(pathFor(language, page))} />
+    <link rel="alternate" hreflang="bn" href={url(pathFor('bn', page))} />
+    <link rel="alternate" hreflang="en" href={url(pathFor('en', page))} />
     <title>{title}</title>
   </head>
   <body>
+    <header class="wrap bar">
+      <a class="brand" href={pathFor(language)}>
+        <img src="/icon.svg" alt="" width="36" height="36" />
+        {t.name}
+      </a>
+      <a class="tap" href={pathFor(other, page)} lang={other} hreflang={other}>
+        {t.otherLanguage}
+      </a>
+    </header>
     <slot />
+    <footer class="wrap bar">
+      <span>{t.name}</span>
+      <nav>
+        <a class="tap" href={pathFor(language, 'privacy')}>
+          {t.footer.privacy}
+        </a>
+        <a class="tap" href={pathFor(language, 'terms')}>
+          {t.footer.terms}
+        </a>
+      </nav>
+    </footer>
   </body>
 </html>
+
+<style>
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 12px;
+  }
+  .brand {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    gap: 12px;
+    color: var(--ink);
+    font-size: 1.125rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .brand img {
+    border-radius: 10px;
+  }
+  footer {
+    margin-top: 64px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+  }
+</style>

@@ -1,12 +1,61 @@
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource/hind-siliguri/bengali-400.css';
+@import '@fontsource/hind-siliguri/bengali-600.css';
+
 :root {
   color-scheme: light dark;
-  --accent: light-dark(#4f46e5, #a5b4fc);
+  --page: light-dark(#fafaf9, #0c0a09);
+  --card: light-dark(#ffffff, #1c1917);
+  --ink: light-dark(#1c1917, #fafaf9);
+  --muted: light-dark(#57534e, #a8a29e);
+  --line: light-dark(#e7e5e4, #292524);
+  --link: light-dark(#4f46e5, #a5b4fc);
+  --accent: #4f46e5;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background: light-dark(#fafaf9, #0c0a09);
-  color: light-dark(#1c1917, #fafaf9);
-  font-family: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+  background: var(--page);
+  color: var(--ink);
+  font-family: 'Inter Variable', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
   line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--link);
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+
+.wrap {
+  width: min(100% - 40px, 1080px);
+  margin-inline: auto;
+}
+
+.tap {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  padding-inline: 12px;
 }

@@ -1,57 +1,243 @@
 ---
 import type { Language } from '@class-e-ja/core';
-import bn from '../i18n/bn.json';
-import en from '../i18n/en.json';
+import { APP_URL, pathFor, translations } from '../i18n';
 import Base from '../layouts/Base.astro';
+import Phone from './Phone.astro';
 
 interface Props {
   language: Language;
 }
 
 const { language } = Astro.props;
-const t = { bn, en }[language];
-const other = language === 'bn' ? { language: 'en', href: '/en/' } : { language: 'bn', href: '/' };
+const t = translations[language].home;
 ---
 
 <Base language={language} title={t.title} description={t.description}>
-  <main>
-    <img src="/icon.svg" alt="" width="80" height="80" />
-    <h1>{t.name}</h1>
-    <p class="tagline">{t.tagline}</p>
-    <p>{t.description}</p>
-    <p>{t.status}</p>
-    <a href={other.href} lang={other.language} hreflang={other.language}>
-      {t.otherLanguage}
-    </a>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <h1>{t.headline}</h1>
+        <p class="lead">{t.lead}</p>
+        <div class="actions">
+          {APP_URL && (
+            <a class="button" href={APP_URL}>
+              {t.useInBrowser}
+            </a>
+          )}
+          <span class="soon">{t.playStore}</span>
+        </div>
+        <p class="muted">{t.free}</p>
+      </div>
+      <Phone mock={t.mock} />
+    </section>
+
+    <section>
+      <h2>{t.stepsTitle}</h2>
+      <ol class="steps">
+        {t.steps.map((step) => (
+          <li>
+            <h3>{step.title}</h3>
+            <p class="muted">{step.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section>
+      <h2>{t.featuresTitle}</h2>
+      <ul class="features">
+        {t.features.map((feature) => (
+          <li>
+            <h3>{feature.title}</h3>
+            <p class="muted">{feature.text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="cr">
+      <h2>{t.crTitle}</h2>
+      <p>{t.crText}</p>
+    </section>
+
+    <section class="narrow">
+      <h2>{t.privacyTitle}</h2>
+      <p class="lead">{t.privacyText}</p>
+      <a class="tap flush" href={pathFor(language, 'privacy')}>
+        {t.privacyLink}
+      </a>
+    </section>
+
+    <section class="narrow">
+      <h2>{t.faqTitle}</h2>
+      {t.faq.map((item) => (
+        <details>
+          <summary>{item.q}</summary>
+          <p class="muted">{item.a}</p>
+        </details>
+      ))}
+    </section>
+
+    {APP_URL && (
+      <section class="end">
+        <h2>{t.endTitle}</h2>
+        <a class="button" href={APP_URL}>
+          {t.useInBrowser}
+        </a>
+      </section>
+    )}
   </main>
 </Base>
 
 <style>
-  main {
+  section {
+    margin-top: 80px;
+  }
+  .hero {
+    display: grid;
+    align-items: center;
+    gap: 48px;
+    margin-top: 32px;
+  }
+  h1 {
+    font-size: clamp(2.125rem, 7vw, 3.5rem);
+  }
+  h2 {
+    font-size: clamp(1.5rem, 4vw, 2.125rem);
+  }
+  h3 {
+    font-size: 1.125rem;
+  }
+  .lead {
+    margin-top: 16px;
+    font-size: 1.125rem;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .actions {
     display: flex;
-    min-height: 100dvh;
-    flex-direction: column;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    gap: 16px;
-    padding: 24px;
-    text-align: center;
+    gap: 12px;
+    margin-block: 28px 12px;
   }
-  h1,
-  p {
-    margin: 0;
-  }
-  img {
-    border-radius: 20px;
-  }
-  .tagline {
-    font-size: 1.25rem;
-  }
-  a {
+  .button,
+  .soon {
     display: inline-flex;
-    min-height: 48px;
+    min-height: 56px;
     align-items: center;
-    padding: 0 16px;
-    color: var(--accent);
+    padding-inline: 24px;
+    border-radius: 18px;
+    font-weight: 600;
+  }
+  .button {
+    background: var(--accent);
+    color: #fff;
+    text-decoration: none;
+    transition: background 200ms;
+  }
+  .button:hover {
+    background: #4338ca;
+  }
+  .soon {
+    border: 1px dashed var(--muted);
+    color: var(--muted);
+  }
+  ol,
+  ul {
+    padding: 0;
+    margin: 28px 0 0;
+    list-style: none;
+  }
+  /* The steps look like the app's own timeline. */
+  .steps {
+    display: grid;
+    gap: 28px;
+    counter-reset: step;
+  }
+  .steps li {
+    padding-left: 20px;
+    border-left: 5px solid var(--accent);
+    border-radius: 3px;
+  }
+  .steps li:nth-child(2) {
+    border-color: #0f766e;
+  }
+  .steps li:nth-child(3) {
+    border-color: #be185d;
+  }
+  .features {
+    display: grid;
+    gap: 28px 40px;
+  }
+  .features li {
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .features p,
+  .steps p {
+    margin-top: 4px;
+  }
+  .cr {
+    padding: clamp(28px, 6vw, 56px);
+    border-radius: 28px;
+    background: #312e81;
+    color: #e0e7ff;
+  }
+  .cr h2 {
+    color: #fff;
+  }
+  .cr p {
+    max-width: 60ch;
+    margin-top: 16px;
+    font-size: 1.125rem;
+  }
+  .narrow {
+    max-width: 720px;
+  }
+  .flush {
+    padding-inline: 0;
+  }
+  details {
+    border-bottom: 1px solid var(--line);
+  }
+  details p {
+    padding-bottom: 20px;
+  }
+  summary {
+    display: flex;
+    min-height: 60px;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    font-weight: 600;
+    gap: 16px;
+  }
+  summary::after {
+    color: var(--link);
+    content: '+' / '';
+    font-size: 1.5rem;
+  }
+  details[open] summary::after {
+    content: '–' / '';
+  }
+  .end {
+    display: grid;
+    justify-items: start;
+    gap: 24px;
+  }
+  @media (min-width: 800px) {
+    .hero {
+      grid-template-columns: 1.25fr 1fr;
+      margin-top: 56px;
+    }
+    .steps,
+    .features {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    section {
+      margin-top: 112px;
+    }
   }
 </style>

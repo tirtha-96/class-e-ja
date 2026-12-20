@@ -24,6 +24,7 @@ export default defineConfig({
     },
     {
       command: 'npm run build -w @class-e-ja/web && npm run preview -w @class-e-ja/web',
+      env: { PUBLIC_APP_URL: 'https://app.example' },
       url: 'http://localhost:4322',
       reuseExistingServer: false,
     },

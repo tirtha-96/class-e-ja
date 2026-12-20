@@ -127,12 +127,12 @@ Exported data carries `schemaVersion` and goes through a migration function.
 - [x] **M0** Monorepo scaffold, tooling (ESLint, Prettier, TS strict), CLAUDE.md, README with Windows/macOS setup, scripts (`dev`, `test`, `build`, `android`).
 - [x] **M1** `packages/core`: types, time engine, validator, share codec, backup, with thorough Vitest tests.
 - [x] **M2** App shell: design system, i18n, theme, Dexie, onboarding, manual entry, Today + Week views. Runs as PWA.
-- [ ] **M3** Capacitor Android + native plugin: notifications, exact alarms with permission flow, reboot rescheduling, vacation mode, battery helper.
-- [ ] **M4** Glance home-screen widget.
-- [ ] **M5** Sharing: link (fragment payload), QR generate + scan, JSON import/export, backup/restore, delete all data.
-- [ ] **M6** Worker: `/v1/scan` with cache, quotas, rate limiting, retries, fallback model, Turnstile, D1 migrations, tests.
-- [ ] **M7** App scan flow: picker, compression, PDF pages, privacy consent, offline queue, Review with validator, section filter.
-- [ ] **M8** Landing page + privacy/terms, PWA install prompt, deploy configs (Cloudflare Pages/Workers), signed AAB instructions, Play Store checklist (Data safety, target audience, permissions justification).
+- [x] **M3** Capacitor Android + native plugin: notifications, exact alarms with permission flow, reboot rescheduling, vacation mode, battery helper.
+- [x] **M4** Glance home-screen widget.
+- [x] **M5** Sharing: link (fragment payload), QR generate + scan, JSON import/export, backup/restore, delete all data.
+- [x] **M6** Worker: `/v1/scan` with cache, quotas, rate limiting, retries, fallback model, Turnstile, D1 migrations, tests.
+- [x] **M7** App scan flow: picker, compression, PDF pages, privacy consent, offline queue, Review with validator, section filter.
+- [x] **M8** Landing page + privacy/terms, PWA install prompt, deploy configs (Cloudflare Pages/Workers), signed AAB instructions, Play Store checklist (Data safety, target audience, permissions justification).
 - **v1.1 backlog, do not build yet**: exams + countdown, Week A/B UI, today overrides, BYOK UI, ML Kit offline OCR, evaluation harness (sample images + expected JSON → accuracy report), more institution modules.
 
 ## Decisions
@@ -141,4 +141,12 @@ Exported data carries `schemaVersion` and goes through a migration function.
 - Worker tests use `@cloudflare/vitest-plugin`, the new name of `@cloudflare/vitest-pool-workers` (deprecated).
 - **TypeScript 6.0**, not 7: `typescript-eslint` and `@astrojs/check` do not support 7 yet.
 - `packages/core` is consumed as TypeScript source (no build step); Vite, Astro and Wrangler compile it.
+- The native snapshot covers **28 days**, not 7: reminders stop when it runs out, so a week without opening the app must not silence them.
+- Native alarms are only wake-ups. Each one shows everything that came due since the last check, so simultaneous, late or missed alarms lose nothing.
+- A reminder time of 0 minutes means "off".
+- Gemini is called through the Interactions API with `store: false`. It stores requests by default.
+- Scan quotas are stored in D1 as keyed hashes that change daily. Failed scans are refunded.
+- Scanning is hidden when `VITE_API_URL` is not set, and link sharing in the Android app when `VITE_APP_ORIGIN` is not set.
+- The Android build uses the Kotlin built into the Android Gradle plugin; the Compose compiler plugin must have the same version.
+- `!` in the folder name breaks Android unit tests on Windows: see `docs/android-release.md`.
 - Libraries are added in the milestone that first uses them (Dexie, Zustand and React Router in M2, for example), not installed up front.

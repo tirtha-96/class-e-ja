@@ -185,8 +185,7 @@
     "share": "Share this routine",
     "import": "Import a routine",
     "data": "Backup, restore and delete",
-    "scan": "Scan a routine",
-    "about": "About"
+    "scan": "Scan a routine"
   },
   "theme": {
     "system": "Same as phone",
@@ -410,5 +409,10 @@
       "title": "Deleting",
       "text": "Use \"Delete all data\" in Settings to remove everything from this device."
     }
+  },
+  "install": {
+    "text": "Add the app to your home screen and open your routine in one tap.",
+    "button": "Install",
+    "later": "Not now"
   }
 }

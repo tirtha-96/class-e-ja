@@ -1,8 +1,183 @@
 {
-  "title": "Class-e Ja! — free class routine app",
   "name": "Class-e Ja!",
-  "tagline": "Your class routine, always with you.",
-  "description": "A free, offline-first class routine app for students in Bangladesh.",
-  "status": "Coming soon.",
-  "otherLanguage": "বাংলা"
+  "otherLanguage": "বাংলা",
+  "home": {
+    "title": "Class-e Ja! — free class routine app",
+    "description": "A free class routine app for students in Bangladesh. Scan your routine, get reminded before class, and use it without internet.",
+    "headline": "Your next class, at a glance.",
+    "lead": "Take one photo of your routine. Class-e Ja! remembers which class, which room and how many minutes are left.",
+    "useInBrowser": "Use in browser",
+    "playStore": "Coming soon to Google Play",
+    "free": "100% free · No ads · No account",
+    "mock": {
+      "label": "The Today screen of the app",
+      "day": "Sunday",
+      "next": "Next class · Today",
+      "title": "Physics",
+      "time": "9:00 AM – 10:00",
+      "room": "Room 402",
+      "starts": "Starts in",
+      "countdown": "29:56",
+      "rows": [
+        {
+          "title": "Physics",
+          "time": "9:00 AM – 10:00",
+          "color": "#4F46E5"
+        },
+        {
+          "title": "Mathematics",
+          "time": "10:30 AM – 11:30",
+          "color": "#0F766E"
+        },
+        {
+          "title": "Chemistry lab",
+          "time": "2:00 PM – 4:00",
+          "color": "#BE185D"
+        }
+      ],
+      "gap": "30 min break"
+    },
+    "stepsTitle": "Start in three steps",
+    "steps": [
+      {
+        "title": "Add a photo",
+        "text": "Use a photo or PDF of the routine on the notice board, or type it in yourself."
+      },
+      {
+        "title": "Check it",
+        "text": "The app marks anything it is not sure about. Correct it and save."
+      },
+      {
+        "title": "Go to class",
+        "text": "Know where to be, right on time."
+      }
+    ],
+    "featuresTitle": "What you get",
+    "features": [
+      {
+        "title": "Works offline",
+        "text": "Your routine lives on your phone. Only scanning a photo needs internet."
+      },
+      {
+        "title": "Reminders on time",
+        "text": "A notification before class and an alarm for the first one of the day. In the Android app."
+      },
+      {
+        "title": "Home screen widgets",
+        "text": "See your next class without opening the app. In the Android app."
+      },
+      {
+        "title": "Made in Bangla",
+        "text": "With Bangla numerals, and English one tap away."
+      },
+      {
+        "title": "Vacation mode",
+        "text": "Pause every reminder at once for Eid or a semester break."
+      },
+      {
+        "title": "For every institution",
+        "text": "School, college, university, madrasa, polytechnic, medical and coaching."
+      }
+    ],
+    "crTitle": "Class rep? Make it once, share it with everyone",
+    "crText": "Build the routine, then post a QR code or link in your group. Classmates get all of it in one tap, and nobody needs an account.",
+    "privacyTitle": "Your routine stays yours",
+    "privacyText": "Your routine is stored on your phone. No account, no trackers and no ads. Only if you scan a photo does it go to Google Gemini, and we tell you before that happens. We never keep the photo, only the text it contains, without knowing whose it is.",
+    "privacyLink": "Read the privacy policy",
+    "faqTitle": "Questions and answers",
+    "faq": [
+      {
+        "q": "Is it really free?",
+        "a": "Yes. There is no paid version and there are no ads."
+      },
+      {
+        "q": "How many scans can I do a day?",
+        "a": "There is a daily limit so it stays free for everyone. One scan is usually enough for a routine, and typing it in has no limit."
+      },
+      {
+        "q": "What if the scan is wrong?",
+        "a": "You check every class before it is saved, and the app points out what was hard to read."
+      },
+      {
+        "q": "How do I move to a new phone?",
+        "a": "Save a backup file in Settings and restore it on the new phone."
+      },
+      {
+        "q": "Does it work on iPhone?",
+        "a": "Yes, in the browser, and you can add it to your home screen. Reminders and widgets need the Android app."
+      }
+    ],
+    "endTitle": "Do not miss your first class tomorrow."
+  },
+  "footer": {
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "home": "Home"
+  },
+  "updated": "Last updated: 20 December 2026",
+  "contactTitle": "Contact",
+  "privacy": {
+    "title": "Privacy policy",
+    "intro": "In short: your routine stays on your device. We do not know who you are and we do not track you.",
+    "sections": [
+      {
+        "title": "What stays on your device",
+        "text": "Routines, courses, settings and pictures waiting to be scanned are stored only on your device. There are no accounts, and we cannot see any of it."
+      },
+      {
+        "title": "When you scan a picture",
+        "text": "The picture is made smaller and extra details such as its location are removed. It then goes through our server to Google Gemini, which reads the routine. We do not store the picture. We use the free version of Gemini, so Google may use the picture and the result to improve its products, and human reviewers may see them. Crop out personal details before you scan."
+      },
+      {
+        "title": "What our server keeps",
+        "text": "To answer the same picture faster, we keep the text of the routine for up to 90 days, without knowing whose it is. For the daily limit we keep a scrambled code made from a random device id and the IP address; it changes every day and is then deleted. Beyond that we only count totals, such as scans per day."
+      },
+      {
+        "title": "Share links",
+        "text": "The routine is inside the link, in a part that browsers never send to a server. Anyone who has the link can see the routine."
+      },
+      {
+        "title": "Other services",
+        "text": "Cloudflare runs our site and server and checks browsers when they scan. Google Gemini reads routines. Nothing goes to advertising or analytics companies."
+      },
+      {
+        "title": "App permissions",
+        "text": "Notifications and alarms: to remind you before class. Start at boot: to set reminders again after a restart. Camera: only to scan QR codes."
+      },
+      {
+        "title": "Deleting your data",
+        "text": "Choose \"Delete all data\" in the app settings to remove everything on your device. Uninstalling the app does the same."
+      },
+      {
+        "title": "Children",
+        "text": "School students use this app too. We never ask for a name, phone number or email. Younger students should ask an adult before scanning a picture."
+      }
+    ]
+  },
+  "terms": {
+    "title": "Terms of use",
+    "intro": "By using Class-e Ja! you agree to these simple rules.",
+    "sections": [
+      {
+        "title": "A free service",
+        "text": "The app is free and provided as it is. We try hard to keep it working well, but we cannot promise that it is always correct or available."
+      },
+      {
+        "title": "Check important times",
+        "text": "Scans can contain mistakes and phones can delay reminders. Check exams and important classes against the notice from your institution."
+      },
+      {
+        "title": "Fair use",
+        "text": "Do not try to get around the daily scan limit or overload the server. Scan only pictures of routines."
+      },
+      {
+        "title": "What you share",
+        "text": "Do not share other people’s personal details. You are responsible for what you share."
+      },
+      {
+        "title": "Changes",
+        "text": "If these terms change, this page will show the new version and its date."
+      }
+    ]
+  }
 }
