@@ -1,0 +1,12 @@
+{
+  "app": {
+    "name": "Class-e Ja!",
+    "tagline": "Your class routine, always with you.",
+    "status": "We are building this app. Your routine will show up here soon."
+  },
+  "language": {
+    "switch": "Change language",
+    "bn": "বাংলা",
+    "en": "English"
+  }
+}
