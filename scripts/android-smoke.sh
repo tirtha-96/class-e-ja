@@ -26,9 +26,14 @@ adb install -r "$APK" || exit 1
 adb shell am start -W -n $APP/.MainActivity
 sleep 8; shot 1-start
 result=0
-{ tap 'এগিয়ে যাও' && tap 'এগিয়ে যাও' && tap 'পরে করব'; } || result=1
-sleep 4; shot 2-today
-adb shell dumpsys alarm | grep -A3 $APP | head -20 > "$OUT/alarms.txt"
+{ tap 'এগিয়ে যাও' && tap 'এগিয়ে যাও' && tap 'নিজে লিখব' && tap 'পদার্থবিজ্ঞান'; } || result=1
+adb shell input text Physics; sleep 1; adb shell input keyevent ENTER; sleep 5; shot 2-today
+screen | grep -q Physics || { echo 'THE CLASS IS NOT ON THE TODAY SCREEN'; result=1; }
+# The class above needs a reminder, which Android must know about.
+adb shell dumpsys alarm | grep "$APP" > "$OUT/alarms.txt"
+grep -q AlarmReceiver "$OUT/alarms.txt" || { echo 'NO REMINDER WAS SCHEDULED'; result=1; }
+adb shell am force-stop $APP; adb shell am start -W -n $APP/.MainActivity; sleep 8; shot 3-reopened
+screen | grep -q Physics || { echo 'THE CLASS IS GONE AFTER REOPENING'; result=1; }
 adb logcat -d > "$OUT/logcat.txt"
 adb shell pidof $APP > /dev/null || { echo 'APP IS NOT RUNNING'; result=1; }
 echo '--- problems in the log'

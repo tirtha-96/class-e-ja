@@ -3,6 +3,8 @@ name: Android release
 on:
   push:
     tags: ['v*.*.*']
+    # A branch named test/... runs everything except publishing.
+    branches: ['test/**']
 
 permissions:
   contents: write
@@ -12,9 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.1' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -55,7 +59,35 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/class-e-ja-$TAG.apk"
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$RUNNER_TEMP/class-e-ja-$TAG.apk"
 
+      - name: Allow hardware acceleration
+        run: sudo chmod 666 /dev/kvm
+
+      - name: Open the APK on Android 14
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          script: bash scripts/android-smoke.sh "$RUNNER_TEMP/class-e-ja-$TAG.apk" out/34
+
+      - name: Open the APK on Android 16
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          script: bash scripts/android-smoke.sh "$RUNNER_TEMP/class-e-ja-$TAG.apk" out/36
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-test
+          path: |
+            out
+            ${{ runner.temp }}/*.apk
+
       - name: Publish
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$TAG" "$RUNNER_TEMP/class-e-ja-$TAG.apk" --title "Class-e Ja! $VERSION_NAME" --generate-notes --prerelease --verify-tag

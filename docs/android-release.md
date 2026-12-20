@@ -2,7 +2,7 @@
 
 ## GitHub releases
 
-Push a version tag, and `.github/workflows/release.yml` tests the app, builds a signed APK and publishes it as a pre-release:
+Push a version tag, and `.github/workflows/release.yml` tests the app, builds a signed APK, opens it on two Android versions and publishes it as a pre-release. Push a branch named `test/...` to do the same without publishing:
 
 ```sh
 git tag v1.0.1

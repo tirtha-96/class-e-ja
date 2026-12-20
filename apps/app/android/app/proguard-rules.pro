@@ -19,3 +19,11 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# The widgets use Glance, which runs on WorkManager and Room. They create classes by name, which
+# the shrinker cannot see. Without these rules the release app crashes as soon as it opens.
+-keep class androidx.work.** { *; }
+-keep class androidx.glance.** { *; }
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class * extends androidx.work.ListenableWorker { <init>(...); }
+-keep class * extends androidx.work.InputMerger { <init>(); }
