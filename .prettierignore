@@ -1,0 +1,9 @@
+dist
+coverage
+.astro
+.wrangler
+playwright-report
+test-results
+package-lock.json
+apps/app/android
+CLAUDE.md
