@@ -414,5 +414,27 @@
     "text": "Add the app to your home screen and open your routine in one tap.",
     "button": "Install",
     "later": "Not now"
+  },
+  "repeat": {
+    "label": "How often?",
+    "weekly": "Every week",
+    "alternate": "Every 2 weeks",
+    "when": "When is your next turn?",
+    "thisWeek": "This week",
+    "nextWeek": "Next week",
+    "badgeThis": "Every 2 weeks · this week",
+    "badgeNext": "Every 2 weeks · next week",
+    "swapText": "Did a holiday or a cancelled week change whose turn it is? Fix it in one tap.",
+    "swap": "Swap weeks",
+    "swapped": "Weeks swapped"
+  },
+  "turns": {
+    "text": "{{groups}} means the two groups take turns, one week each.",
+    "question": "Whose turn is it this week? ({{title}}, {{day}})",
+    "weekly": "Both, every week",
+    "hint": "You can change this later on the Week page.",
+    "weekNow": "Which week is it now?",
+    "week": "Week {{week}}",
+    "unanswered": "Answer the question about weeks to save."
   }
 }

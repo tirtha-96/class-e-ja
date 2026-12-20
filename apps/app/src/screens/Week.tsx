@@ -1,18 +1,34 @@
-import { dateInZone, weekdayOf, weekOrder, zoneOf, type Weekday } from '@class-e-ja/core';
+import {
+  dateInZone,
+  swapWeeks,
+  weekdayOf,
+  weekTypeOf,
+  weekOrder,
+  zoneOf,
+  type Weekday,
+} from '@class-e-ja/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Icon } from '../components/Icon';
-import { Card, IconLink, LinkButton, Page } from '../components/ui';
-import { useRoutine } from '../data/store';
+import { Button, Card, IconLink, LinkButton, Page } from '../components/ui';
+import { apply, useRoutine } from '../data/store';
 import { useFormat } from '../lib/format';
 import { deviceZone, useNow } from '../lib/time';
+import { showToast } from '../lib/toast';
 
 export default function Week() {
   const { t } = useTranslation();
   const format = useFormat();
   const { profile, courses, sessions } = useRoutine();
-  const today = weekdayOf(dateInZone(useNow(), zoneOf(profile, deviceZone())));
+  const date = dateInZone(useNow(), zoneOf(profile, deviceZone()));
+  const today = weekdayOf(date);
+  const thisWeek = weekTypeOf(profile, date);
+  const alternates = thisWeek && sessions.some((session) => session.weekType !== 'both');
+
+  const swap = async () => {
+    showToast(t('repeat.swapped'), await apply({ put: { profiles: [swapWeeks(profile)] } }));
+  };
   const [day, setDay] = useState<Weekday>(today);
   const classes = sessions
     .filter((session) => session.weekday === day)
@@ -78,6 +94,11 @@ export default function Week() {
                       {format.range(session.start, session.end)}
                     </span>
                     {room && <span className="block text-sm text-muted">{format.num(room)}</span>}
+                    {thisWeek && session.weekType !== 'both' && (
+                      <span className="block text-sm font-medium text-link">
+                        {t(session.weekType === thisWeek ? 'repeat.badgeThis' : 'repeat.badgeNext')}
+                      </span>
+                    )}
                   </span>
                   <Icon name="next" className="size-5 text-muted" />
                 </Link>
@@ -85,6 +106,14 @@ export default function Week() {
             );
           })}
         </ul>
+      )}
+      {alternates && (
+        <Card className="flex flex-col gap-3">
+          <p className="text-muted">{t('repeat.swapText')}</p>
+          <Button variant="secondary" onClick={() => void swap()}>
+            {t('repeat.swap')}
+          </Button>
+        </Card>
       )}
     </Page>
   );

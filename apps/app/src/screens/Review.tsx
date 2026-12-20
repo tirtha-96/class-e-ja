@@ -1,5 +1,10 @@
 import {
   canSave,
+  dateInZone,
+  swapWeeks,
+  weekTypeOf,
+  withAlternatingWeeks,
+  zoneOf,
   CLASS_KINDS,
   draftToRoutine,
   fixAmPm,
@@ -18,10 +23,13 @@ import { TimeField } from '../components/TimeField';
 import { Button, Card, Chips, Field, Page } from '../components/ui';
 import { apply, newId, removeProfileChanges, useRoutine } from '../data/store';
 import { useFormat } from '../lib/format';
+import { deviceZone } from '../lib/time';
 import { showToast } from '../lib/toast';
 import { removeScan, useScans, type ScanJob } from '../scan/queue';
 import {
   applyFilter,
+  assignTurns,
+  turnsOf,
   editEntry,
   initialFilter,
   SPLITS,
@@ -37,6 +45,8 @@ const badge = {
 
 interface RowProps {
   entry: DraftEntry;
+  /** "Every 2 weeks" text, or empty. */
+  repeat: string;
   issues: Issue[];
   open: boolean;
   onToggle: () => void;
@@ -44,7 +54,7 @@ interface RowProps {
   onRemove: () => void;
 }
 
-function EntryRow({ entry, issues, open, onToggle, onChange, onRemove }: RowProps) {
+function EntryRow({ entry, repeat, issues, open, onToggle, onChange, onRemove }: RowProps) {
   const { t } = useTranslation();
   const format = useFormat();
   const { profile } = useRoutine();
@@ -76,7 +86,7 @@ function EntryRow({ entry, issues, open, onToggle, onChange, onRemove }: RowProp
             {entry.title || entry.code || t('review.noTitle')}
           </span>
           <span className="block text-sm text-muted tabular-nums">
-            {[time, entry.room && format.num(entry.room), entry.section]
+            {[time, entry.room && format.num(entry.room), entry.section, repeat]
               .filter(Boolean)
               .join(' · ')}
           </span>
@@ -151,8 +161,26 @@ function ReviewForm({ job }: { job: ScanJob & { result: NonNullable<ScanJob['res
   const [entries, setEntries] = useState(job.result.sessions);
   const [filter, setFilter] = useState<Filter>(() => initialFilter(entries, profile));
   const [openId, setOpenId] = useState<string>();
+  const [turn, setTurn] = useState<'first' | 'second' | 'weekly'>();
+  const [weekNow, setWeekNow] = useState<'A' | 'B'>();
 
-  const shown = applyFilter(entries, filter);
+  const today = dateInZone(new Date(), zoneOf(profile, deviceZone()));
+  const filtered = applyFilter(entries, filter);
+  // "B1/B2" classes take turns. One question about the first of them settles all.
+  const { group = '' } = filter;
+  const shared = group ? filtered.filter(turnsOf) : [];
+  const [example] = shared;
+  // Week A/B printed on the routine itself: ask which of them it is now, unless that is known.
+  const printedWeeks =
+    weekTypeOf(profile, today) === undefined &&
+    filtered.some((e) => !shared.includes(e) && (e.weekType === 'A' || e.weekType === 'B'));
+  const started = withAlternatingWeeks(profile, today);
+  const abProfile = printedWeeks && weekNow === 'B' ? swapWeeks(started) : started;
+  const shown =
+    turn === 'first' || turn === 'second'
+      ? assignTurns(filtered, group, turn === 'first', abProfile, today)
+      : filtered;
+  const unanswered = (example && !turn) || (printedWeeks && !weekNow);
   const issues = validate(shown, {
     weekendDays: profile.weekendDays,
     ...(job.result.periodLegend ? { periodLegend: job.result.periodLegend } : {}),
@@ -161,7 +189,7 @@ function ReviewForm({ job }: { job: ScanJob & { result: NonNullable<ScanJob['res
     issues.filter((issue) => issue.severity === severity).length;
   const [red, amber] = [count('red'), count('amber')];
   const pmIds = new Set(issues.filter((i) => i.key === 'probablyPm').map((i) => i.entryId));
-  const saveable = canSave(issues) && shown.length > 0;
+  const saveable = canSave(issues) && shown.length > 0 && !unanswered;
 
   const fixAllPm = () => {
     const fixed = new Map(
@@ -174,7 +202,11 @@ function ReviewForm({ job }: { job: ScanJob & { result: NonNullable<ScanJob['res
     const { courses, sessions } = draftToRoutine(shown, profile.id, newId);
     const undo = await apply({
       ...(replace ? { remove: { ...removeProfileChanges(profile.id, false), exams: [] } } : {}),
-      put: { courses, sessions },
+      put: {
+        courses,
+        sessions,
+        ...(sessions.some((s) => s.weekType !== 'both') ? { profiles: [abProfile] } : {}),
+      },
     });
     showToast(t('review.saved'), undo);
     void navigate('/', { replace: true });
@@ -205,6 +237,40 @@ function ReviewForm({ job }: { job: ScanJob & { result: NonNullable<ScanJob['res
           </Card>
         );
       })}
+      {example && (
+        <Card className="flex flex-col gap-3">
+          <p>{t('turns.text', { groups: example.group })}</p>
+          <Chips
+            label={t('turns.question', {
+              title: example.title || example.code,
+              day: example.weekday === undefined ? '' : t(`weekday.long.${example.weekday}`),
+            })}
+            options={[
+              ...(['first', 'second'] as const).map((value, i) => ({
+                value,
+                label: turnsOf(example)?.[i] ?? '',
+              })),
+              { value: 'weekly' as const, label: t('turns.weekly') },
+            ]}
+            selected={turn ? [turn] : []}
+            onToggle={setTurn}
+          />
+          <p className="text-sm text-muted">{t('turns.hint')}</p>
+        </Card>
+      )}
+      {printedWeeks && (
+        <Card>
+          <Chips
+            label={t('turns.weekNow')}
+            options={(['A', 'B'] as const).map((value) => ({
+              value,
+              label: t('turns.week', { week: value }),
+            }))}
+            selected={weekNow ? [weekNow] : []}
+            onToggle={setWeekNow}
+          />
+        </Card>
+      )}
       <p role="status" className="px-1 font-medium">
         {t('review.summary', {
           classes: format.num(shown.length),
@@ -233,6 +299,15 @@ function ReviewForm({ job }: { job: ScanJob & { result: NonNullable<ScanJob['res
                 <EntryRow
                   key={entry.id}
                   entry={entry}
+                  repeat={
+                    entry.weekType === 'A' || entry.weekType === 'B'
+                      ? t(
+                          entry.weekType === weekTypeOf(abProfile, today)
+                            ? 'repeat.badgeThis'
+                            : 'repeat.badgeNext',
+                        )
+                      : ''
+                  }
                   issues={issues.filter((issue) => issue.entryId === entry.id)}
                   open={openId === entry.id}
                   onToggle={() => setOpenId(openId === entry.id ? undefined : entry.id)}
@@ -246,6 +321,7 @@ function ReviewForm({ job }: { job: ScanJob & { result: NonNullable<ScanJob['res
       })}
       <div className="flex flex-col gap-2">
         {red > 0 && <p className="text-center text-sm text-red">{t('review.blocked')}</p>}
+        {unanswered && <p className="text-center text-sm text-amber">{t('turns.unanswered')}</p>}
         <Button disabled={!saveable} onClick={() => void save(routine.sessions.length > 0)}>
           {t(routine.sessions.length > 0 ? 'review.replace' : 'common.save')}
         </Button>

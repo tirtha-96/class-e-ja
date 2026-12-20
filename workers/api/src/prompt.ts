@@ -1,7 +1,7 @@
 import type { DraftEntry, InstitutionType } from '@class-e-ja/core';
 
 /** Part of the cache key: raise it when a prompt or schema change should give new results. */
-export const PROMPT_VERSION = 1;
+export const PROMPT_VERSION = 2;
 
 const text = (description: string) => ({ type: ['string', 'null'], description });
 
@@ -34,7 +34,7 @@ export const RESPONSE_SCHEMA = {
           teacher: text('Teacher name or initials'),
           room: text('Room, lab or building'),
           section: text('Section, only if the routine covers several'),
-          group: text('Group, only if the routine covers several'),
+          group: text('Lab or student group exactly as printed, such as B1 or B1/B2'),
           shift: text('Shift, only if the routine covers several'),
           weekType: { type: ['string', 'null'], enum: ['both', 'A', 'B', null] },
           kind: { type: ['string', 'null'], enum: ['lecture', 'lab', 'tutorial', 'other', null] },
@@ -77,6 +77,7 @@ Rules:
 - Days may be rows or columns. Check which before you start.
 - A cell that spans several columns is one class from the first start to the last end.
 - If columns only have period numbers, fill "period", leave the times null, and put the printed times of the periods in "periodLegend".
+- "B1/B2" next to a class means two lab groups take turns in alternate weeks. Return one entry with "B1/B2" in "group", in the printed order, and leave it out of "title". Use "weekType" only if the routine itself says Week A/B or odd/even (odd = A).
 - Copy ditto marks (〃, ", do) exactly as printed.
 - Leave out breaks, tiffin, prayer, assembly and empty cells.
 - A class on several days is one entry per day.`;

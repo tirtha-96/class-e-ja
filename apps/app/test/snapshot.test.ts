@@ -8,16 +8,21 @@ import { createSnapshot } from '../src/native/snapshot';
 
 const profile = toProfile(toForm(), 'My routine');
 const empty: Routine = { profile, courses: [], sessions: [], overrides: [], exams: [] };
-const { put } = classChanges(empty, {
-  days: [0],
-  start: '09:00',
-  end: '10:00',
-  title: 'Physics',
-  code: '',
-  teacher: '',
-  room: '402',
-  kind: 'lecture',
-});
+const { put } = classChanges(
+  empty,
+  {
+    days: [0],
+    start: '09:00',
+    end: '10:00',
+    title: 'Physics',
+    code: '',
+    teacher: '',
+    room: '402',
+    kind: 'lecture',
+    repeat: 'weekly',
+  },
+  '2026-12-20',
+);
 const routine: Routine = {
   ...empty,
   ...(put as Pick<Routine, 'courses' | 'sessions'>),

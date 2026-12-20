@@ -9,3 +9,4 @@ export * from './share';
 export * from './transfer';
 export * from './types';
 export * from './validator';
+export * from './weeks';

@@ -1,5 +1,7 @@
 import {
   courseColor,
+  weekTypeFor,
+  withAlternatingWeeks,
   type ClassKind,
   type ClassSession,
   type Course,
@@ -17,6 +19,8 @@ export interface ClassForm {
   teacher: string;
   room: string;
   kind: ClassKind;
+  /** Every week, or every second week starting this or next week. */
+  repeat: 'weekly' | 'thisWeek' | 'nextWeek';
 }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -26,7 +30,14 @@ export function findCourse(routine: Routine, title: string): Course | undefined 
 }
 
 /** Writes for a new class on one or more days, or for an edit of `existing`. */
-export function classChanges(routine: Routine, form: ClassForm, existing?: ClassSession): Changes {
+export function classChanges(
+  routine: Routine,
+  form: ClassForm,
+  today: string,
+  existing?: ClassSession,
+): Changes {
+  const alternates = form.repeat !== 'weekly';
+  const profile = withAlternatingWeeks(routine.profile, today);
   const profileId = routine.profile.id;
   const [code, teacher, room] = [form.code.trim(), form.teacher.trim(), form.room.trim()];
   // A new name on a course that only this class uses is a rename, not another course.
@@ -50,11 +61,13 @@ export function classChanges(routine: Routine, form: ClassForm, existing?: Class
     weekday,
     start: form.start,
     end: form.end,
-    weekType: existing?.weekType ?? 'both',
+    weekType: alternates ? weekTypeFor(profile, today, form.repeat === 'thisWeek') : 'both',
     kind: form.kind,
     ...(room ? { room } : {}),
   }));
-  return { put: { courses: [course], sessions } };
+  return {
+    put: { courses: [course], sessions, ...(alternates ? { profiles: [profile] } : {}) },
+  };
 }
 
 export function removeCourse(routine: Routine, courseId: string): Changes {

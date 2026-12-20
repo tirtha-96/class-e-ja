@@ -4,7 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../src/data/db';
 import { fitSize } from '../src/scan/images';
 import { addScan, removeScan, retryDelay, retryScan, runQueue, useScans } from '../src/scan/queue';
-import { applyFilter, editEntry, initialFilter, splitValues } from '../src/scan/review';
+import { toForm, toProfile } from '../src/data/profiles';
+import {
+  applyFilter,
+  assignTurns,
+  editEntry,
+  initialFilter,
+  splitValues,
+} from '../src/scan/review';
 
 const entry: DraftEntry = { id: 'e1', weekday: 0, start: '09:00', end: '10:00', title: 'Math' };
 
@@ -48,6 +55,34 @@ describe('review', () => {
       { start: '10:00' },
     );
     expect(result.map((e) => e.start)).toEqual(['10:00', '10:00', undefined, '09:00']);
+  });
+});
+
+describe('groups that take turns', () => {
+  const profile = {
+    ...toProfile(toForm(), 'x'),
+    weekMode: 'AB' as const,
+    weekAnchorDate: '2026-12-20',
+  };
+  const labs: DraftEntry[] = [
+    { ...entry, group: 'B1/B2' },
+    { ...entry, id: 'e2', group: 'B2 / B1' },
+    { ...entry, id: 'e3' },
+    { ...entry, id: 'e4', group: 'B1' },
+  ];
+
+  it('offers each group and shows a shared class to both', () => {
+    expect(splitValues(labs, 'group')).toEqual(['B1', 'B2']);
+    expect(applyFilter(labs, { group: 'b2' }).map((e) => e.id)).toEqual(['e1', 'e2', 'e3']);
+  });
+
+  it.each([
+    ['B2', true, ['B', 'A', undefined]],
+    ['B2', false, ['A', 'B', undefined]],
+    ['B1', true, ['A', 'B', undefined]],
+  ])('for %s when the first group goes this week: %s', (group, first, weeks) => {
+    const result = assignTurns(labs.slice(0, 3), group, first, profile, '2026-12-20');
+    expect(result.map((e) => e.weekType)).toEqual(weeks);
   });
 });
 

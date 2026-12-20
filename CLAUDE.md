@@ -133,7 +133,7 @@ Exported data carries `schemaVersion` and goes through a migration function.
 - [x] **M6** Worker: `/v1/scan` with cache, quotas, rate limiting, retries, fallback model, Turnstile, D1 migrations, tests.
 - [x] **M7** App scan flow: picker, compression, PDF pages, privacy consent, offline queue, Review with validator, section filter.
 - [x] **M8** Landing page + privacy/terms, PWA install prompt, deploy configs (Cloudflare Pages/Workers), signed AAB instructions, Play Store checklist (Data safety, target audience, permissions justification).
-- **v1.1 backlog, do not build yet**: exams + countdown, Week A/B UI, today overrides, BYOK UI, ML Kit offline OCR, evaluation harness (sample images + expected JSON → accuracy report), more institution modules.
+- **v1.1 backlog, do not build yet**: exams + countdown, today overrides, BYOK UI, ML Kit offline OCR, evaluation harness (sample images + expected JSON → accuracy report), more institution modules.
 
 ## Decisions
 
@@ -146,6 +146,8 @@ Exported data carries `schemaVersion` and goes through a migration function.
 - A reminder time of 0 minutes means "off".
 - Gemini is called through the Interactions API with `store: false`. It stores requests by default.
 - Scan quotas are stored in D1 as keyed hashes that change daily. Failed scans are refunded.
+- Week A/B is shown as "every 2 weeks, this week / next week", never as A or B. Turns follow the calendar; "Swap weeks" moves the anchor by 7 days after a holiday.
+- `B1/B2` in a scan means two groups take turns, B1 first. Review asks who has the turn this week.
 - Scanning is hidden when `VITE_API_URL` is not set, and link sharing in the Android app when `VITE_APP_ORIGIN` is not set.
 - The Android build uses the Kotlin built into the Android Gradle plugin; the Compose compiler plugin must have the same version.
 - `!` in the folder name breaks Android unit tests on Windows: see `docs/android-release.md`.

@@ -7,10 +7,13 @@ import {
   validate,
   weekdayOf,
   weekOrder,
+  weekTypeFor,
+  withAlternatingWeeks,
   zoneOf,
   type ClassSession,
   type Routine,
   type Weekday,
+  type WeekType,
 } from '@class-e-ja/core';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -40,7 +43,9 @@ function initialForm(
   routine: Routine,
   existing: ClassSession | undefined,
   day: Weekday,
+  today: string,
 ): ClassForm {
+  const thisWeek = weekTypeFor(withAlternatingWeeks(routine.profile, today), today, true);
   const course = routine.courses.find(({ id }) => id === existing?.courseId);
   return {
     days: [existing?.weekday ?? day],
@@ -50,19 +55,36 @@ function initialForm(
     teacher: course?.teacher ?? '',
     room: existing?.room ?? '',
     kind: existing?.kind ?? 'lecture',
+    repeat:
+      (existing?.weekType ?? 'both') === 'both'
+        ? 'weekly'
+        : existing?.weekType === thisWeek
+          ? 'thisWeek'
+          : 'nextWeek',
   };
 }
 
-function Form({ existing, day }: { existing: ClassSession | undefined; day: Weekday }) {
+interface FormProps {
+  existing: ClassSession | undefined;
+  day: Weekday;
+  today: string;
+}
+
+function Form({ existing, day, today }: FormProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const routine = useRoutine();
-  const [form, setForm] = useState(() => initialForm(routine, existing, day));
+  const [form, setForm] = useState(() => initialForm(routine, existing, day, today));
   const [submitted, setSubmitted] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const set = (changes: Partial<ClassForm>) => setForm((old) => ({ ...old, ...changes }));
 
+  const alternates = form.repeat !== 'weekly';
+  const weekType: WeekType = alternates
+    ? weekTypeFor(withAlternatingWeeks(routine.profile, today), today, form.repeat === 'thisWeek')
+    : 'both';
   const entries = form.days.map((weekday) => ({
+    weekType,
     id: String(weekday),
     weekday,
     start: form.start,
@@ -88,7 +110,7 @@ function Form({ existing, day }: { existing: ClassSession | undefined; day: Week
   const save = async (another: boolean) => {
     setSubmitted(true);
     if (blocked) return;
-    const saving = apply(classChanges(routine, form, existing));
+    const saving = apply(classChanges(routine, form, today, existing));
     // Clear the form before waiting, so nothing typed meanwhile is lost.
     if (another) {
       const length = toMinutes(form.end) - toMinutes(form.start);
@@ -100,6 +122,7 @@ function Form({ existing, day }: { existing: ClassSession | undefined; day: Week
         teacher: '',
         room: '',
         kind: 'lecture',
+        repeat: 'weekly',
         ...(end < 24 * 60 ? { start: form.end, end: fromMinutes(end) } : {}),
       });
       titleRef.current?.focus();
@@ -160,6 +183,30 @@ function Form({ existing, day }: { existing: ClassSession | undefined; day: Week
         />
         {submitted && form.days.length === 0 && (
           <p className="-mt-3 text-sm text-red">{t('issue.missingWeekday')}</p>
+        )}
+        <Chips
+          label={t('repeat.label')}
+          options={[
+            { value: 'weekly', label: t('repeat.weekly') },
+            { value: 'alternate', label: t('repeat.alternate') },
+          ]}
+          selected={[alternates ? 'alternate' : 'weekly']}
+          onToggle={(value) =>
+            set({
+              repeat: value === 'weekly' ? 'weekly' : alternates ? form.repeat : 'thisWeek',
+            })
+          }
+        />
+        {alternates && (
+          <Chips
+            label={t('repeat.when')}
+            options={(['thisWeek', 'nextWeek'] as const).map((value) => ({
+              value,
+              label: t(`repeat.${value}`),
+            }))}
+            selected={[form.repeat]}
+            onToggle={(repeat) => set({ repeat })}
+          />
         )}
         <div className="flex flex-col gap-2">
           <TimeField
@@ -239,10 +286,9 @@ export default function ClassEdit() {
   const { profile, sessions } = useRoutine();
   const existing = sessions.find((session) => session.id === id);
   if (id && !existing) return <Navigate to="/week" replace />;
+  const today = dateInZone(new Date(), zoneOf(profile, deviceZone()));
   const asked = params.get('day');
   const day =
-    asked !== null && /^[0-6]$/.test(asked)
-      ? (Number(asked) as Weekday)
-      : weekdayOf(dateInZone(new Date(), zoneOf(profile, deviceZone())));
-  return <Form key={id} existing={existing} day={day} />;
+    asked !== null && /^[0-6]$/.test(asked) ? (Number(asked) as Weekday) : weekdayOf(today);
+  return <Form key={id} existing={existing} day={day} today={today} />;
 }

@@ -1,4 +1,11 @@
-import { isTime, type DraftEntry, type DraftField } from '@class-e-ja/core';
+import {
+  isTime,
+  splitGroups,
+  weekTypeFor,
+  type DraftEntry,
+  type DraftField,
+  type Profile,
+} from '@class-e-ja/core';
 
 /** What a master routine is divided by. */
 export const SPLITS = ['section', 'group', 'shift'] as const;
@@ -10,17 +17,19 @@ const normal = (value: string) => value.trim().toLowerCase();
 /** The different sections, groups or shifts in a scan. One or none means there is no choice. */
 export function splitValues(entries: DraftEntry[], split: Split): string[] {
   const values = new Map(
-    entries.flatMap((entry) => (entry[split] ? [[normal(entry[split]), entry[split]]] : [])),
+    entries.flatMap((entry) =>
+      splitGroups(entry[split] ?? '').map((value): [string, string] => [normal(value), value]),
+    ),
   );
   return values.size > 1 ? [...values.values()].sort() : [];
 }
 
-/** Classes for the chosen section. A class without one is for everybody. */
+/** Classes for the chosen section. A class without one is for everybody; "B1/B2" is for both. */
 export function applyFilter(entries: DraftEntry[], filter: Filter): DraftEntry[] {
   return entries.filter((entry) =>
     SPLITS.every((split) => {
       const [wanted, own] = [filter[split], entry[split]];
-      return !wanted || !own || normal(wanted) === normal(own);
+      return !wanted || !own || splitGroups(own).map(normal).includes(normal(wanted));
     }),
   );
 }
@@ -34,6 +43,31 @@ export function initialFilter(entries: DraftEntry[], profile: Filter): Filter {
       return match ? [[split, match]] : [];
     }),
   );
+}
+
+/** The two groups that take turns in a class, or undefined for a normal class. */
+export function turnsOf(entry: DraftEntry): [string, string] | undefined {
+  const [first, second, ...more] = splitGroups(entry.group ?? '');
+  return first && second && more.length === 0 ? [first, second] : undefined;
+}
+
+/**
+ * Sets the weeks of classes shared by two groups. "B1/B2" and "B2/B1" are opposite weeks, so one
+ * answer is enough for all of them: does the group printed first have its turn this week?
+ */
+export function assignTurns(
+  entries: DraftEntry[],
+  group: string,
+  firstThisWeek: boolean,
+  profile: Profile,
+  today: string,
+): DraftEntry[] {
+  return entries.map((entry) => {
+    const turns = turnsOf(entry);
+    if (!turns) return entry;
+    const isFirst = normal(turns[0]) === normal(group);
+    return { ...entry, weekType: weekTypeFor(profile, today, isFirst === firstThisWeek) };
+  });
 }
 
 /**
