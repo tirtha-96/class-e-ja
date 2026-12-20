@@ -1,30 +1,39 @@
 # Deploy
 
-Three parts go to Cloudflare: the scan server (Worker), the web app (Pages) and the landing page (Pages). Deploy the Worker first, because the app needs its address.
+Everything runs on Cloudflare Workers: the scan server, and the two websites as static files.
 
-You need a free Cloudflare account and a Gemini API key from <https://aistudio.google.com/apikey>. Log in once with `npx wrangler login`.
+| Part         | Address                                             |
+| ------------ | --------------------------------------------------- |
+| Landing page | <https://class-e-ja.class-e-ja-api.workers.dev>     |
+| Web app      | <https://class-e-ja-app.class-e-ja-api.workers.dev> |
+| Scan server  | <https://class-e-ja-api.class-e-ja-api.workers.dev> |
 
-## 1. Scan server
+## Update a part
 
-Run these in `workers/api`:
+Log in once with `npx wrangler login`, then run one of these:
+
+```sh
+npm run deploy -w @class-e-ja/api
+npm run deploy -w @class-e-ja/app
+npm run deploy -w @class-e-ja/web
+```
+
+The websites read their public settings from `.env.deploy`, which is git-ignored. On another computer, create it from the `.env.example` next to it:
+
+- `apps/app/.env.deploy`: `VITE_API_URL` and `VITE_TURNSTILE_SITE_KEY`
+- `apps/web/.env.deploy`: `SITE_URL`, `PUBLIC_APP_URL` and `PUBLIC_CONTACT_EMAIL`. Google Play requires a contact in the privacy policy
+
+## Set up again in another account
+
+Run these in `workers/api`, and paste the two ids into `wrangler.toml`:
 
 ```sh
 npx wrangler d1 create class-e-ja
 npx wrangler kv namespace create HOT
-```
-
-Paste the two ids into `wrangler.toml`, in place of the zeros. Then create the tables, set the secrets and deploy:
-
-```sh
-npx wrangler d1 migrations apply DB --remote
+npx wrangler turnstile widget create "Class-e Ja! app" --domain <web app domain> --mode managed
 npx wrangler secret put GEMINI_API_KEY
 npx wrangler secret put TURNSTILE_SECRET
-npx wrangler deploy
 ```
-
-`TURNSTILE_SECRET` comes from the Cloudflare dashboard: **Turnstile → Add widget**, with the domain of the web app. The same page shows the public **site key**, needed in step 2.
-
-Check it: `https://<worker address>/health` answers `{"ok":true}`.
 
 Settings in `wrangler.toml`:
 
@@ -35,33 +44,6 @@ Settings in `wrangler.toml`:
 | `DAILY_GLOBAL`                          | Scans per day for everyone. Keep it below your Gemini limit; a scan can use two requests            |
 | `ALLOWED_ORIGINS`                       | Addresses that may use the server. Add the web app; keep `https://localhost`, it is the Android app |
 | `TURNSTILE`                             | Must stay `"on"` in production                                                                      |
-
-## 2. Web app
-
-In the dashboard: **Workers & Pages → Create → Pages → Connect to Git**.
-
-| Setting                   | Value                              |
-| ------------------------- | ---------------------------------- |
-| Build command             | `npm run build -w @class-e-ja/app` |
-| Output directory          | `apps/app/dist`                    |
-| `NODE_VERSION`            | `24`                               |
-| `VITE_API_URL`            | Worker address from step 1         |
-| `VITE_TURNSTILE_SITE_KEY` | Turnstile site key                 |
-
-Then add the address of the web app to `ALLOWED_ORIGINS` in `wrangler.toml` and run `npx wrangler deploy` again. Without this, every scan fails.
-
-## 3. Landing page
-
-Create a second Pages project from the same repository.
-
-| Setting                | Value                                                                      |
-| ---------------------- | -------------------------------------------------------------------------- |
-| Build command          | `npm run build -w @class-e-ja/web`                                         |
-| Output directory       | `apps/web/dist`                                                            |
-| `NODE_VERSION`         | `24`                                                                       |
-| `SITE_URL`             | Address of this site                                                       |
-| `PUBLIC_APP_URL`       | Address of the web app from step 2                                         |
-| `PUBLIC_CONTACT_EMAIL` | Public support email. Google Play requires a contact in the privacy policy |
 
 ## After deploying
 

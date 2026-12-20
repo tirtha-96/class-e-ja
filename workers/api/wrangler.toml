@@ -13,19 +13,19 @@ DAILY_PER_DEVICE = "10"
 # Whole campuses share one address, so this is much higher than the device limit.
 DAILY_PER_IP = "150"
 DAILY_GLOBAL = "500"
-# https://localhost is the Android app. Add the address of the deployed web app here.
-ALLOWED_ORIGINS = "https://localhost,http://localhost:5173,http://localhost:4173"
+# https://localhost is the Android app.
+ALLOWED_ORIGINS = "https://class-e-ja-app.class-e-ja-api.workers.dev,https://localhost,http://localhost:5173,http://localhost:4173"
 TURNSTILE = "on"
 
-# Create these once and paste the ids: see "Deploy" in docs/deploy.md.
+# Ids are not secret: they only work together with a login to this Cloudflare account.
 [[d1_databases]]
 binding = "DB"
 database_name = "class-e-ja"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "bddceb09-11ec-40af-bd61-8b96d508d490"
 
 [[kv_namespaces]]
 binding = "HOT"
-id = "00000000000000000000000000000000"
+id = "da2c97f5e4b741eea9f64fb9a8d6790a"
 
 [[ratelimits]]
 name = "BURST"

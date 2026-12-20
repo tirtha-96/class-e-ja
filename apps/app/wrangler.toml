@@ -1,0 +1,8 @@
+# The web app, served as static files. Deploy with: npm run deploy -w @class-e-ja/app
+name = "class-e-ja-app"
+compatibility_date = "2026-08-01"
+
+[assets]
+directory = "./dist"
+# Every address opens the app, which then shows the right screen.
+not_found_handling = "single-page-application"

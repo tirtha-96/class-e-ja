@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.classeja.app",
+      "sha256_cert_fingerprints": [
+        "E5:2F:2B:B2:BB:1C:E1:76:FA:07:8A:8F:0E:07:BF:66:11:9E:95:72:7D:97:63:3C:D1:90:27:25:0B:67:04:81"
+      ]
+    }
+  }
+]

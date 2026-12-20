@@ -148,6 +148,7 @@ Exported data carries `schemaVersion` and goes through a migration function.
 - Scan quotas are stored in D1 as keyed hashes that change daily. Failed scans are refunded.
 - Week A/B is shown as "every 2 weeks, this week / next week", never as A or B. Turns follow the calendar; "Swap weeks" moves the anchor by 7 days after a holiday.
 - `B1/B2` in a scan means two groups take turns, B1 first. Review asks who has the turn this week.
+- The websites are Workers with static assets, not Pages: Cloudflare has merged Pages into Workers. `npm run deploy` builds with `--mode deploy` and `.env.deploy`.
 - Scanning is hidden when `VITE_API_URL` is not set, and link sharing in the Android app when `VITE_APP_ORIGIN` is not set.
 - The Android build uses the Kotlin built into the Android Gradle plugin; the Compose compiler plugin must have the same version.
 - `!` in the folder name breaks Android unit tests on Windows: see `docs/android-release.md`.

@@ -1,7 +1,8 @@
 import { defineConfig } from 'astro/config';
 import { loadEnv } from 'vite';
 
-const { SITE_URL } = loadEnv(process.env.NODE_ENV ?? '', import.meta.dirname, '');
+const mode = process.argv.includes('deploy') ? 'deploy' : 'production';
+const { SITE_URL } = loadEnv(mode, import.meta.dirname, '');
 
 export default defineConfig({
   ...(SITE_URL ? { site: SITE_URL } : {}),

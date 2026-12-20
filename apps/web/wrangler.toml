@@ -1,0 +1,6 @@
+# The landing page, served as static files. Deploy with: npm run deploy -w @class-e-ja/web
+name = "class-e-ja"
+compatibility_date = "2026-08-01"
+
+[assets]
+directory = "./dist"

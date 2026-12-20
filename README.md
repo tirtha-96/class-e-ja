@@ -11,6 +11,11 @@ A free, offline-first class routine app for students in Bangladesh. Bangla-first
 
 Goals, rules and milestones are in [CLAUDE.md](CLAUDE.md).
 
+## Use it
+
+- In the browser: <https://class-e-ja-app.class-e-ja-api.workers.dev>
+- About the app: <https://class-e-ja.class-e-ja-api.workers.dev>
+
 ## Download
 
 Get the Android app from [Releases](https://github.com/tirtha-96/class-e-ja/releases): open the newest version on your phone and tap the `.apk` file. Android 8 or newer.
