@@ -1,0 +1,61 @@
+name: Android release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Read the version from the tag
+        run: |
+          [[ "$TAG" =~ ^v([0-9]{1,3})\.([0-9]{1,2})\.([0-9]{1,2})$ ]] || { echo "Use a tag like v1.2.3"; exit 1; }
+          echo "VERSION_CODE=$((10#${BASH_REMATCH[1]} * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#${BASH_REMATCH[3]}))" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=${TAG#v}" >> "$GITHUB_ENV"
+
+      - run: npm ci
+      - run: npm run lint && npm run typecheck && npm test
+
+      - name: Build the web app
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_APP_ORIGIN: ${{ vars.VITE_APP_ORIGIN }}
+        run: npm run build -w @class-e-ja/app && cd apps/app && npx cap sync android
+
+      - name: Test and build the signed APK
+        working-directory: apps/app/android
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_PASSWORD: ${{ secrets.ANDROID_PASSWORD }}
+        run: |
+          trap 'rm -f keystore.properties "$RUNNER_TEMP/release.jks"' EXIT
+          echo "$ANDROID_KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=upload\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/release.jks" "$ANDROID_PASSWORD" "$ANDROID_PASSWORD" > keystore.properties
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease --console=plain \
+            -PappVersionName="$VERSION_NAME" -PappVersionCode="$VERSION_CODE"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/class-e-ja-$TAG.apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$RUNNER_TEMP/class-e-ja-$TAG.apk"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" "$RUNNER_TEMP/class-e-ja-$TAG.apk" --title "Class-e Ja! $VERSION_NAME" --generate-notes --prerelease --verify-tag

@@ -19,8 +19,9 @@ android {
     defaultConfig {
         applicationId "com.classeja.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0.0"
+        // The release workflow takes both from the version tag.
+        versionCode((project.findProperty('appVersionCode') ?: '1') as int)
+        versionName project.findProperty('appVersionName') ?: '0.0.0-dev'
         // Domain whose share links open in the app. Set appLinkHost in gradle.properties.
         manifestPlaceholders = [appLinkHost: project.findProperty('appLinkHost') ?: 'class-e-ja.invalid']
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

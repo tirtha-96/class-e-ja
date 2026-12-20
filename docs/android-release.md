@@ -1,5 +1,24 @@
 # Android release
 
+## GitHub releases
+
+Push a version tag, and `.github/workflows/release.yml` tests the app, builds a signed APK and publishes it as a pre-release:
+
+```sh
+git tag v1.0.1
+git push origin v1.0.1
+```
+
+Every version must be higher than the last, or Android refuses the update. The workflow uses these repository settings:
+
+| Setting                                | Kind     | Meaning                                              |
+| -------------------------------------- | -------- | ---------------------------------------------------- |
+| `ANDROID_KEYSTORE`, `ANDROID_PASSWORD` | Secret   | The signing key (base64) and its password            |
+| `VITE_API_URL`                         | Variable | Scan server. Until it is set, the app hides scanning |
+| `VITE_APP_ORIGIN`                      | Variable | Address of the web app, for share links              |
+
+The rest of this page is about building on your own computer and publishing on Google Play.
+
 ## The folder name on Windows
 
 Java reads `!/` in a path as "inside a JAR file". In a folder called `Class-e Ja!`, Android's unit tests cannot find the app's classes. Either rename the folder (for example `class-e-ja`, then run `npm install` again), or build through a drive letter:
@@ -50,14 +69,14 @@ Share links open in the app only after the domain confirms it. Put this in `apps
 
 ## 3. Build
 
-Raise `versionCode` in `apps/app/android/app/build.gradle` for every upload. Then, from the project folder:
+From the project folder, with a higher `appVersionCode` for every upload:
 
 ```powershell
 npm run build -w @class-e-ja/app
 cd apps/app
 npx cap sync android
 cd android
-.\gradlew.bat bundleRelease
+.\gradlew.bat bundleRelease "-PappVersionName=1.0.1" "-PappVersionCode=10001"
 ```
 
 The file to upload is `apps/app/android/app/build/outputs/bundle/release/app-release.aab`. Without `keystore.properties` it is built unsigned, and Play rejects it.
