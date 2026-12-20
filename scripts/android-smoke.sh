@@ -17,7 +17,9 @@ for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
         if c > a and d > b:
             print((a + c) // 2, (b + d) // 2)
             break' "$1") && [ -n "${x:-}" ] && { adb shell input tap "$x" "$y"; echo "tapped: $1"; sleep 2; return 0; }
-    sleep 2
+    # It may be below the fold, as on a small screen: scroll down like a person would.
+    adb shell input swipe 300 900 300 300 300
+    sleep 1
   done
   echo "NOT FOUND: $1"; screen > "$OUT/missing.xml"; shot missing; return 1
 }
