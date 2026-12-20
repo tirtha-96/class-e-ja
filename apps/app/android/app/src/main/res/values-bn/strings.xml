@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_next">পরের ক্লাস</string>
+    <string name="widget_next_description">পরের ক্লাস ও কত সময় বাকি</string>
+    <string name="widget_today">আজকের রুটিন</string>
+    <string name="widget_today_description">আজকের সব ক্লাস একসাথে</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name" translatable="false">Class-e Ja!</string>
+    <string name="title_activity_main" translatable="false">Class-e Ja!</string>
+    <string name="package_name" translatable="false">com.classeja.app</string>
+    <string name="custom_url_scheme" translatable="false">com.classeja.app</string>
+    <string name="widget_next">Next class</string>
+    <string name="widget_next_description">Your next class with a countdown</string>
+    <string name="widget_today">Today\'s classes</string>
+    <string name="widget_today_description">All of today\'s classes</string>
+</resources>
