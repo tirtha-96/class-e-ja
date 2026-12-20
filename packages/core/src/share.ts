@@ -113,7 +113,7 @@ function fromBase64Url(text: string): Bytes {
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
-async function pipe(bytes: Bytes, stream: GenericTransformStream): Promise<Bytes> {
+async function pipe(bytes: Bytes, stream: CompressionStream | DecompressionStream): Promise<Bytes> {
   const source = new Blob([bytes]).stream();
   return new Uint8Array(await new Response(source.pipeThrough(stream)).arrayBuffer());
 }

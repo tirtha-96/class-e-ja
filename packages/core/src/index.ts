@@ -3,6 +3,7 @@ export * from './dates';
 export * from './digits';
 export * from './draft';
 export * from './engine';
+export * from './reminders';
 export * from './schema';
 export * from './share';
 export * from './transfer';
