@@ -9,6 +9,14 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        // Only the font files Bangla and English need; the other alphabets stay online.
+        globPatterns: [
+          '**/*.{js,css,html,svg,png}',
+          'assets/inter-latin-wght-*.woff2',
+          'assets/hind-siliguri-bengali-*.woff2',
+        ],
+      },
       manifest: {
         name: 'Class-e Ja!',
         short_name: 'Class-e Ja!',

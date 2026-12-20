@@ -1,29 +1,61 @@
-import { LANGUAGES } from '@class-e-ja/core';
+import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
+import { Shell, Toaster } from './components/Shell';
+import { Button, Empty, Skeleton } from './components/ui';
+import { load, useApp } from './data/store';
+import { Today } from './screens/Today';
+
+const Onboarding = lazy(() => import('./screens/Onboarding'));
+const Week = lazy(() => import('./screens/Week'));
+const Courses = lazy(() => import('./screens/Courses'));
+const CourseEdit = lazy(() => import('./screens/CourseEdit'));
+const ClassEdit = lazy(() => import('./screens/ClassEdit'));
+const Settings = lazy(() => import('./screens/Settings'));
+const ProfileEdit = lazy(() => import('./screens/ProfileEdit'));
+
+/** Screens below need a routine. Without one, first-time setup comes first. */
+function NeedsProfile() {
+  const hasProfile = useApp((state) => state.data.profiles.length > 0);
+  return hasProfile ? <Outlet /> : <Navigate to="/welcome" replace />;
+}
 
 export function App() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const ready = useApp((state) => state.ready);
+  const failed = useApp((state) => state.failed);
 
+  if (!ready) return <Skeleton />;
+  if (failed) {
+    return (
+      <main className="mx-auto max-w-xl p-4 pt-12">
+        <Empty icon="alert" title={t('storage.title')} text={t('storage.text')}>
+          <Button onClick={() => void load()}>{t('common.retry')}</Button>
+        </Empty>
+      </main>
+    );
+  }
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-stone-50 p-6 text-center text-stone-900 dark:bg-stone-950 dark:text-stone-50">
-      <img src="/icon.svg" alt="" className="size-20 rounded-[20px]" />
-      <h1 className="text-3xl font-bold">{t('app.name')}</h1>
-      <p className="text-lg">{t('app.tagline')}</p>
-      <p className="max-w-sm text-stone-600 dark:text-stone-400">{t('app.status')}</p>
-      <div role="group" aria-label={t('language.switch')} className="flex gap-2">
-        {LANGUAGES.map((language) => (
-          <button
-            key={language}
-            type="button"
-            lang={language}
-            aria-pressed={i18n.language === language}
-            onClick={() => void i18n.changeLanguage(language)}
-            className="min-h-12 min-w-24 rounded-2xl border border-stone-300 px-4 font-medium transition-colors duration-200 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-white motion-reduce:transition-none dark:border-stone-700"
-          >
-            {t(`language.${language}`)}
-          </button>
-        ))}
-      </div>
-    </main>
+    <BrowserRouter>
+      <Suspense fallback={<Skeleton />}>
+        <Routes>
+          <Route path="/welcome" element={<Onboarding />} />
+          <Route element={<NeedsProfile />}>
+            <Route element={<Shell />}>
+              <Route index element={<Today />} />
+              <Route path="/week" element={<Week />} />
+              <Route path="/courses" element={<Courses />} />
+              <Route path="/settings" element={<Settings />} />
+            </Route>
+            <Route path="/courses/:id" element={<CourseEdit />} />
+            <Route path="/class/new" element={<ClassEdit />} />
+            <Route path="/class/:id" element={<ClassEdit />} />
+            <Route path="/profile" element={<ProfileEdit />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+      <Toaster />
+    </BrowserRouter>
   );
 }

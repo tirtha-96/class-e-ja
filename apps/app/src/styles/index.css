@@ -1,6 +1,80 @@
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource/hind-siliguri/bengali-400.css';
+@import '@fontsource/hind-siliguri/bengali-600.css';
 @import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --page: #fafaf9;
+  --card: #ffffff;
+  --ink: #1c1917;
+  --muted: #57534e;
+  --line: #e7e5e4;
+  --link: #4f46e5;
+  --tint: #eef2ff;
+  --red: #b91c1c;
+  --amber: #92400e;
+  --amber-tint: #fef3c7;
+}
+
+.dark {
+  color-scheme: dark;
+  --page: #0c0a09;
+  --card: #1c1917;
+  --ink: #fafaf9;
+  --muted: #a8a29e;
+  --line: #292524;
+  --link: #a5b4fc;
+  --tint: #1e1b4b;
+  --red: #fca5a5;
+  --amber: #fcd34d;
+  --amber-tint: #451a03;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-link: var(--link);
+  --color-tint: var(--tint);
+  --color-red: var(--red);
+  --color-amber: var(--amber);
+  --color-amber-tint: var(--amber-tint);
+}
 
 @theme {
   --color-accent: #4f46e5;
-  --font-sans: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+  --font-sans: 'Inter Variable', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

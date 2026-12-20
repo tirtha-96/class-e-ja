@@ -1,12 +1,202 @@
 {
   "app": {
     "name": "Class-e Ja!",
-    "tagline": "Your class routine, always with you.",
-    "status": "We are building this app. Your routine will show up here soon."
+    "tagline": "Your class routine, always with you."
   },
   "language": {
-    "switch": "Change language",
+    "label": "Language",
+    "choose": "Choose your language",
     "bn": "বাংলা",
     "en": "English"
+  },
+  "common": {
+    "back": "Back",
+    "next": "Continue",
+    "save": "Save",
+    "undo": "Undo",
+    "ok": "OK",
+    "retry": "Try again",
+    "optional": "Optional"
+  },
+  "storage": {
+    "title": "Cannot open your data",
+    "text": "The browser is not allowing storage. If you are in private mode, try a normal window."
+  },
+  "nav": {
+    "label": "Main menu",
+    "today": "Today",
+    "week": "Week",
+    "courses": "Courses",
+    "settings": "Settings"
+  },
+  "weekday": {
+    "long": {
+      "0": "Sunday",
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    },
+    "short": {
+      "0": "Sun",
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat"
+    }
+  },
+  "dayPart": {
+    "dawn": "AM",
+    "morning": "AM",
+    "noon": "PM",
+    "afternoon": "PM",
+    "evening": "PM",
+    "night": "PM",
+    "midnight": "AM"
+  },
+  "format": {
+    "time": "{{time}} {{part}}",
+    "hours": "{{n}} hr",
+    "minutes": "{{n}} min"
+  },
+  "time": {
+    "hour": "Hour",
+    "minute": "Minute",
+    "half": "AM or PM",
+    "am": "AM",
+    "pm": "PM"
+  },
+  "kind": {
+    "lecture": "Class",
+    "lab": "Lab",
+    "tutorial": "Tutorial",
+    "other": "Other"
+  },
+  "institution": {
+    "school": "School",
+    "college": "College",
+    "university": "University",
+    "madrasa": "Madrasa",
+    "polytechnic": "Polytechnic",
+    "medical": "Medical",
+    "coaching": "Coaching",
+    "other": "Other"
+  },
+  "today": {
+    "now": "Now",
+    "next": "Next class",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "onDay": "{{day}}, {{date}}",
+    "startsIn": "Starts in",
+    "endsIn": "Ends in",
+    "minutesLeft": "{{time}} left",
+    "then": "Then {{title}}, {{time}}",
+    "schedule": "Today's routine",
+    "break": "{{time}} break",
+    "free": "No classes today.",
+    "weekend": "It is the weekend. Take it easy!",
+    "vacation": "On vacation. Classes and reminders are paused.",
+    "emptyTitle": "Your routine is empty",
+    "emptyText": "Add your first class and you will see here what comes next."
+  },
+  "week": {
+    "pick": "Pick a day",
+    "empty": "No classes on this day."
+  },
+  "class": {
+    "add": "Add class",
+    "edit": "Edit class",
+    "title": "Subject",
+    "titleExample": "For example: Physics",
+    "recent": "Your courses",
+    "day": "Day",
+    "days": "Which days?",
+    "start": "Starts",
+    "end": "Ends",
+    "room": "Room",
+    "more": "More details",
+    "code": "Course code",
+    "teacher": "Teacher",
+    "kind": "Type",
+    "clash": "This overlaps with {{title}}.",
+    "saveAndAdd": "Save and add another",
+    "delete": "Delete class",
+    "saved": "Class saved",
+    "deleted": "Class deleted"
+  },
+  "courses": {
+    "emptyTitle": "No courses yet",
+    "emptyText": "Courses show up here once you add a class.",
+    "perWeek": "{{n}} per week",
+    "edit": "Edit course",
+    "room": "Usual room",
+    "roomHint": "Used when a class has no room of its own.",
+    "color": "Color",
+    "colorNumber": "Color {{n}}",
+    "alarm": "Reminders for this course",
+    "saved": "Course saved",
+    "deleted": "Course deleted",
+    "delete": "Delete course and its classes ({{n}})"
+  },
+  "onboarding": {
+    "step": "Step {{n}} of {{total}}",
+    "promise": "Completely free. No ads, no account, and it works without internet.",
+    "whereTitle": "Where do you study?",
+    "howTitle": "How do you want to add your routine?",
+    "manual": "Enter it myself",
+    "manualHint": "Add your classes one by one",
+    "later": "Do this later"
+  },
+  "profile": {
+    "defaultName": "My routine",
+    "edit": "Routine details",
+    "name": "Routine name",
+    "type": "Type of institution",
+    "institution": "Institution name",
+    "section": "Section",
+    "group": "Group",
+    "shift": "Shift",
+    "weekend": "Weekend",
+    "weekStart": "Week starts on",
+    "timezone": "Time zone",
+    "dhaka": "Dhaka",
+    "device": "Phone time",
+    "saved": "Routine details saved"
+  },
+  "settings": {
+    "routine": "Routine",
+    "active": "Which routine to show?",
+    "editProfile": "Edit {{name}}",
+    "look": "Language and look",
+    "numerals": "Bangla numerals (০–৯)",
+    "theme": "Theme"
+  },
+  "theme": {
+    "system": "Same as phone",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "issue": {
+    "missingWeekday": "Pick a day.",
+    "weekdayDateMismatch": "The date and the day do not match.",
+    "missingStart": "The start time is missing.",
+    "missingEnd": "The end time is missing.",
+    "missingTitle": "Enter the subject.",
+    "endBeforeStart": "The end must be after the start.",
+    "periodWithoutLegend": "We do not know when this period is. Set the time.",
+    "probablyPm": "That is very early. Did you mean PM?",
+    "unusualHours": "This ends after 9 PM. Is that right?",
+    "overlap": "Another class is at the same time.",
+    "tooShort": "Shorter than 20 minutes. Is that right?",
+    "tooLong": "Longer than 4 hours. Is that right?",
+    "missingCode": "The course code is missing.",
+    "disagreement": "This was hard to read. Please check it.",
+    "weekendClass": "This is on a weekend day.",
+    "dittoFilled": "Copied from the row above."
   }
 }
