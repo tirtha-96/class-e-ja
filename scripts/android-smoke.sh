@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Installs an APK on the running emulator, goes through first-time setup and saves what happened.
+# usage: android-smoke.sh <apk> <output folder>
+set -u
+APK=$1 OUT=$2 APP=com.classeja.app
+mkdir -p "$OUT"
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
+screen() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb exec-out cat /sdcard/ui.xml; }
+# Taps the first element whose text contains $1. Waits up to 60 seconds for it.
+tap() {
+  for _ in $(seq 1 30); do
+    read -r x y < <(screen | python3 -c '
+import re, sys
+for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
+    if sys.argv[1] in node:
+        a, b, c, d = map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node).groups())
+        if c > a and d > b:
+            print((a + c) // 2, (b + d) // 2)
+            break' "$1") && [ -n "${x:-}" ] && { adb shell input tap "$x" "$y"; echo "tapped: $1"; sleep 2; return 0; }
+    sleep 2
+  done
+  echo "NOT FOUND: $1"; screen > "$OUT/missing.xml"; shot missing; return 1
+}
+adb logcat -c
+adb install -r "$APK" || exit 1
+adb shell am start -W -n $APP/.MainActivity
+sleep 8; shot 1-start
+result=0
+{ tap 'এগিয়ে যাও' && tap 'এগিয়ে যাও' && tap 'পরে করব'; } || result=1
+sleep 4; shot 2-today
+adb shell dumpsys alarm | grep -A3 $APP | head -20 > "$OUT/alarms.txt"
+adb logcat -d > "$OUT/logcat.txt"
+adb shell pidof $APP > /dev/null || { echo 'APP IS NOT RUNNING'; result=1; }
+echo '--- problems in the log'
+grep -E "FATAL EXCEPTION|SecurityException|AndroidRuntime: |Capacitor/Console.*(E |rror)|chromium.*(rror|efused)|net::ERR" "$OUT/logcat.txt" | head -60
+exit $result

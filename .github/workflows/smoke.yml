@@ -1,0 +1,35 @@
+name: Android smoke test
+
+on:
+  push:
+    branches: ['test/**']
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Allow hardware acceleration
+        run: sudo chmod 666 /dev/kvm
+      - run: gh release download v1.0.1 --pattern '*.apk' --output app.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          script: bash scripts/android-smoke.sh app.apk out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-${{ matrix.api }}
+          path: out
