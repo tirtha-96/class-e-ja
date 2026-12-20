@@ -1,3 +1,5 @@
 # Copy this file to .dev.vars for local development. .dev.vars is git-ignored.
-# The key is first used in M6 (AI scanning).
+# Get a free key at https://aistudio.google.com/apikey
 GEMINI_API_KEY=
+# Turnstile is only needed once the site is deployed.
+TURNSTILE=off

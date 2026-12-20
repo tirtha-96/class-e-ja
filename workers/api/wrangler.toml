@@ -2,5 +2,32 @@ name = "class-e-ja-api"
 main = "src/index.ts"
 compatibility_date = "2026-08-01"
 
-# D1, KV, rate limits and model names are added in M6.
-# Secrets are never listed here. Set them with: npx wrangler secret put GEMINI_API_KEY
+# Secrets are never listed here. Set them with:
+#   npx wrangler secret put GEMINI_API_KEY
+#   npx wrangler secret put TURNSTILE_SECRET
+
+[vars]
+GEMINI_MODEL = "gemini-3.8-flash"
+GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite"
+DAILY_PER_DEVICE = "10"
+# Whole campuses share one address, so this is much higher than the device limit.
+DAILY_PER_IP = "150"
+DAILY_GLOBAL = "500"
+# https://localhost is the Android app. Add the address of the deployed web app here.
+ALLOWED_ORIGINS = "https://localhost,http://localhost:5173,http://localhost:4173"
+TURNSTILE = "on"
+
+# Create these once and paste the ids: see "Deploy" in docs/deploy.md.
+[[d1_databases]]
+binding = "DB"
+database_name = "class-e-ja"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[[kv_namespaces]]
+binding = "HOT"
+id = "00000000000000000000000000000000"
+
+[[ratelimits]]
+name = "BURST"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
