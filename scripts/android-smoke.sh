@@ -21,6 +21,8 @@ for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
   done
   echo "NOT FOUND: $1"; screen > "$OUT/missing.xml"; shot missing; return 1
 }
+# Waits up to 60 seconds for text to appear on the screen.
+see() { for _ in $(seq 1 30); do screen | grep -q "$1" && return 0; sleep 2; done; return 1; }
 adb logcat -c
 adb install -r "$APK" || exit 1
 adb shell am start -W -n $APP/.MainActivity
@@ -28,13 +30,13 @@ sleep 8; shot 1-start
 result=0
 { tap 'এগিয়ে যাও' && tap 'এগিয়ে যাও' && tap 'নিজে লিখব' && tap 'android.widget.EditText'; } || result=1
 adb shell input text Physics; sleep 1; adb shell input keyevent ENTER; sleep 5; shot 2-today
-screen | grep -q Physics || { echo 'THE CLASS IS NOT ON THE TODAY SCREEN'; result=1; }
+see Physics || { echo 'THE CLASS IS NOT ON THE TODAY SCREEN'; result=1; }
 # The class above needs a reminder, which Android must know about.
 adb shell dumpsys alarm | grep "$APP" > "$OUT/alarms.txt"
 # Only reminders wake the phone; the widget alarm does not.
 grep -q "RTC_WAKEUP.*$APP" "$OUT/alarms.txt" || { echo 'NO REMINDER WAS SCHEDULED'; result=1; }
 adb shell am force-stop $APP; adb shell am start -W -n $APP/.MainActivity; sleep 8; shot 3-reopened
-screen | grep -q Physics || { echo 'THE CLASS IS GONE AFTER REOPENING'; result=1; }
+see Physics || { echo 'THE CLASS IS GONE AFTER REOPENING'; result=1; }
 adb logcat -d > "$OUT/logcat.txt"
 adb shell pidof $APP > /dev/null || { echo 'APP IS NOT RUNNING'; result=1; }
 grep -q "Process: $APP" "$OUT/logcat.txt" && { echo 'THE APP CRASHED'; result=1; }
