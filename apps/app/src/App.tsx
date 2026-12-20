@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
 import { Shell, Toaster } from './components/Shell';
 import { Button, Empty, Skeleton } from './components/ui';
 import { load, useApp } from './data/store';
+import { canScan } from './scan/api';
 import { Today } from './screens/Today';
 
 const Onboarding = lazy(() => import('./screens/Onboarding'));
@@ -13,6 +14,13 @@ const CourseEdit = lazy(() => import('./screens/CourseEdit'));
 const ClassEdit = lazy(() => import('./screens/ClassEdit'));
 const Settings = lazy(() => import('./screens/Settings'));
 const ProfileEdit = lazy(() => import('./screens/ProfileEdit'));
+const Reminders = lazy(() => import('./screens/Reminders'));
+const Share = lazy(() => import('./screens/Share'));
+const Import = lazy(() => import('./screens/Import'));
+const Data = lazy(() => import('./screens/Data'));
+const Scan = lazy(() => import('./screens/Scan'));
+const Review = lazy(() => import('./screens/Review'));
+const Privacy = lazy(() => import('./screens/Privacy'));
 
 /** Screens below need a routine. Without one, first-time setup comes first. */
 function NeedsProfile() {
@@ -40,6 +48,9 @@ export function App() {
       <Suspense fallback={<Skeleton />}>
         <Routes>
           <Route path="/welcome" element={<Onboarding />} />
+          {/* Share links also work for someone who has never opened the app. */}
+          <Route path="/i" element={<Import />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route element={<NeedsProfile />}>
             <Route element={<Shell />}>
               <Route index element={<Today />} />
@@ -51,6 +62,11 @@ export function App() {
             <Route path="/class/new" element={<ClassEdit />} />
             <Route path="/class/:id" element={<ClassEdit />} />
             <Route path="/profile" element={<ProfileEdit />} />
+            <Route path="/reminders" element={<Reminders />} />
+            <Route path="/share" element={<Share />} />
+            <Route path="/data" element={<Data />} />
+            {canScan && <Route path="/scan" element={<Scan />} />}
+            {canScan && <Route path="/scan/:id" element={<Review />} />}
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

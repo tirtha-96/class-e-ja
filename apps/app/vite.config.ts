@@ -10,6 +10,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
+        // Only needed to scan a PDF, and bigger than the rest of the app together.
+        globIgnores: ['**/pdf*'],
         // Only the font files Bangla and English need; the other alphabets stay online.
         globPatterns: [
           '**/*.{js,css,html,svg,png}',

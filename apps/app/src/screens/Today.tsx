@@ -10,9 +10,11 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Icon } from '../components/Icon';
 import { Card, Empty, IconLink, LinkButton, Page } from '../components/ui';
-import { useRoutine } from '../data/store';
+import { useRoutine, useSettings } from '../data/store';
 import { useFormat } from '../lib/format';
 import { useEngineOptions, useNow } from '../lib/time';
+import { useNativeStatus } from '../native/sync';
+import { canScan } from '../scan/api';
 
 /** Whole minutes left, rounded up so "1 minute" never turns into "0 minutes" early. */
 const minutesUntil = (target: Date, now: Date) =>
@@ -128,6 +130,27 @@ function TimelineRow({ item, now }: { item: TimelineItem; now: Date }) {
   );
 }
 
+/** A gentle nudge while Android would block or delay reminders. */
+function ReminderBanner() {
+  const { t } = useTranslation();
+  const status = useNativeStatus((state) => state.status);
+  const { reminderMinutesBefore, firstClassAlarm } = useSettings();
+  const wanted = reminderMinutesBefore > 0 || firstClassAlarm.enabled;
+  if (!status || !wanted || (status.notifications && status.exactAlarms)) return null;
+  return (
+    <Link
+      to="/reminders"
+      className="flex min-h-12 items-center gap-3 rounded-2xl bg-amber-tint px-4 py-2 text-amber"
+    >
+      <Icon name="bell" className="size-5" />
+      <span className="flex-1">
+        {t(status.notifications ? 'reminders.bannerLate' : 'reminders.bannerOff')}
+      </span>
+      <Icon name="next" className="size-5" />
+    </Link>
+  );
+}
+
 export function Today() {
   const { t } = useTranslation();
   const format = useFormat();
@@ -146,13 +169,20 @@ export function Today() {
       </p>
       {routine.sessions.length === 0 ? (
         <Empty icon="courses" title={t('today.emptyTitle')} text={t('today.emptyText')}>
-          <LinkButton to="/class/new">
+          {canScan && (
+            <LinkButton to="/scan">
+              <Icon name="scan" />
+              {t('settings.scan')}
+            </LinkButton>
+          )}
+          <LinkButton to="/class/new" variant={canScan ? 'secondary' : 'primary'}>
             <Icon name="plus" />
             {t('class.add')}
           </LinkButton>
         </Empty>
       ) : (
         <>
+          <ReminderBanner />
           {hero && <Hero occurrence={hero} isCurrent={Boolean(view.current)} today={view.date} />}
           {view.current && view.next?.date === view.date && (
             <p className="px-1 text-muted">

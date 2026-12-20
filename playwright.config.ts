@@ -11,12 +11,14 @@ export default defineConfig({
     viewport: { width: 360, height: 740 },
   },
   projects: [
-    { name: 'app', testMatch: 'app.spec.ts', use: { baseURL: 'http://localhost:4173' } },
+    { name: 'app', testIgnore: 'web.spec.ts', use: { baseURL: 'http://localhost:4173' } },
     { name: 'web', testMatch: 'web.spec.ts', use: { baseURL: 'http://localhost:4322' } },
   ],
   webServer: [
     {
       command: 'npm run build -w @class-e-ja/app && npm run preview -w @class-e-ja/app',
+      // The tests answer this address themselves, so no scan server is needed.
+      env: { VITE_API_URL: 'http://localhost:4173/scan-server' },
       url: 'http://localhost:4173',
       reuseExistingServer: false,
     },

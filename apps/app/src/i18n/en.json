@@ -16,7 +16,8 @@
     "undo": "Undo",
     "ok": "OK",
     "retry": "Try again",
-    "optional": "Optional"
+    "optional": "Optional",
+    "cancel": "Cancel"
   },
   "storage": {
     "title": "Cannot open your data",
@@ -68,7 +69,8 @@
     "minute": "Minute",
     "half": "AM or PM",
     "am": "AM",
-    "pm": "PM"
+    "pm": "PM",
+    "none": "Set the time"
   },
   "kind": {
     "lecture": "Class",
@@ -150,7 +152,11 @@
     "howTitle": "How do you want to add your routine?",
     "manual": "Enter it myself",
     "manualHint": "Add your classes one by one",
-    "later": "Do this later"
+    "later": "Do this later",
+    "import": "Import from my CR",
+    "importHint": "With a QR code, link or file",
+    "scan": "Scan my routine",
+    "scanHint": "Give us a photo or PDF and we do the rest"
   },
   "profile": {
     "defaultName": "My routine",
@@ -174,7 +180,13 @@
     "editProfile": "Edit {{name}}",
     "look": "Language and look",
     "numerals": "Bangla numerals (০–৯)",
-    "theme": "Theme"
+    "theme": "Theme",
+    "reminders": "Reminders, alarms and vacation",
+    "share": "Share this routine",
+    "import": "Import a routine",
+    "data": "Backup, restore and delete",
+    "scan": "Scan a routine",
+    "about": "About"
   },
   "theme": {
     "system": "Same as phone",
@@ -198,5 +210,205 @@
     "disagreement": "This was hard to read. Please check it.",
     "weekendClass": "This is on a weekend day.",
     "dittoFilled": "Copied from the row above."
+  },
+  "notify": {
+    "channel": {
+      "class": "Class reminders",
+      "firstClass": "First class alarm",
+      "exam": "Exam reminders"
+    },
+    "class": "{{title}} in {{time}}",
+    "firstClass": "First class: {{title}} in {{time}}",
+    "exam": "Exam tomorrow: {{title}}",
+    "room": "Room {{room}}"
+  },
+  "reminders": {
+    "title": "Reminders and vacation",
+    "before": "How long before class?",
+    "off": "Off",
+    "firstClass": "Alarm for the first class of the day",
+    "firstClassHint": "Rings with your alarm sound",
+    "firstClassBefore": "How long before?",
+    "webTitle": "Reminders need the Android app",
+    "webText": "A browser cannot remind you while it is closed. You can still set your preferences here.",
+    "blockedTitle": "Notifications are off",
+    "blockedText": "Turn on notifications so we can remind you before class.",
+    "allow": "Turn on",
+    "exactTitle": "Reminders may come late",
+    "exactText": "To be on time we need the \"Alarms & reminders\" permission. Turn it on for Class-e Ja! on the next screen.",
+    "openSettings": "Open settings",
+    "bannerOff": "Turn on notifications to get reminders",
+    "bannerLate": "Reminders may be late. Fix it"
+  },
+  "battery": {
+    "title": "Reminders not arriving?",
+    "text": "Some phones stop apps to save battery. Here is how to fix it:",
+    "general": "1. Tap the button below.\n2. Open Battery.\n3. Choose Unrestricted.",
+    "xiaomi": "1. Tap the button below.\n2. Turn on Autostart.\n3. Under Battery saver, choose No restrictions.",
+    "oppo": "1. Tap the button below.\n2. Open Battery usage.\n3. Turn on Allow background activity and Allow auto launch.",
+    "vivo": "1. Tap the button below.\n2. Under Battery, allow high background power usage.\n3. Under Permissions, turn on Autostart.",
+    "samsung": "1. Tap the button below.\n2. Open Battery and choose Unrestricted.\n3. If it is in the Sleeping apps list, remove it."
+  },
+  "vacation": {
+    "label": "On vacation",
+    "hint": "Pauses classes, reminders and alarms",
+    "resume": "When do classes start again?"
+  },
+  "share": {
+    "title": "Share your routine",
+    "text": "Friends scan the QR code or open the link and get the whole routine.",
+    "empty": "Add some classes before you share.",
+    "qr": "QR code with your routine",
+    "qrHint": "Scan it from \"Import a routine\" in the app",
+    "tooLong": "This routine is too big for a QR code. Send the file instead.",
+    "link": "Share link",
+    "message": "Class routine: {{name}}",
+    "copied": "Link copied",
+    "file": "Send as a file",
+    "fileHint": "Best for big routines",
+    "privacy": "The routine is inside the link itself. Nothing is stored on our server."
+  },
+  "import": {
+    "title": "Import a routine",
+    "text": "Use a QR code, link or file from your CR or a friend.",
+    "scan": "Scan a QR code",
+    "camera": "Camera",
+    "noCamera": "The camera did not open. Allow it, or pick a picture of the QR code.",
+    "image": "Pick a picture of a QR code",
+    "file": "Open a routine file",
+    "link": "Paste a link",
+    "open": "Show routine",
+    "summary": "Courses: {{courses}}, classes per week: {{classes}}",
+    "use": "Use this routine",
+    "asNew": "Add as a new routine",
+    "replace": "Replace \"{{name}}\"",
+    "done": "Routine added"
+  },
+  "dataError": {
+    "invalid_data": "We could not find a routine here.",
+    "newer_version": "This was made with a newer version. Update the app and try again.",
+    "bad_checksum": "The link is incomplete. Ask for it to be sent again.",
+    "wrong_file": "This is not the right Class-e Ja! file.",
+    "too_large": "This link is too long to open."
+  },
+  "data": {
+    "title": "Backup and data",
+    "text": "Everything is stored only on this device. Make a backup before you change phones.",
+    "backup": "Save a backup",
+    "backupHint": "All routines and settings in one file",
+    "restore": "Restore a backup",
+    "restoreHint": "Choose a file",
+    "restoreTitle": "Restore this backup?",
+    "restoreSummary": "Routines: {{routines}}, classes: {{classes}}. It replaces everything on this device.",
+    "restoreConfirm": "Restore",
+    "restored": "Backup restored",
+    "delete": "Delete all data",
+    "deleteText": "Removes every routine and setting for good. This cannot be undone.",
+    "deleteConfirm": "Yes, delete everything"
+  },
+  "scan": {
+    "title": "Scan a routine",
+    "text": "Pick a clear photo or PDF of your routine. You can check everything before it is saved.",
+    "pick": "Pick a photo or PDF",
+    "pickHint": "Up to 4 pages",
+    "preparing": "Preparing…",
+    "addPage": "Add another page",
+    "removePage": "Remove page",
+    "hints": "Anything we should know?",
+    "hintsHint": "For example: section B, evening batch",
+    "start": "Start scan",
+    "offlineHint": "You are offline. Add your photo now and it will be scanned when you are back online.",
+    "pages": "Pages: {{n}}",
+    "review": "Review",
+    "delete": "Delete",
+    "status": {
+      "offline": "Waiting for internet",
+      "retrying": "Will try again shortly",
+      "sending": "Reading your routine. This can take a minute…",
+      "ready": "Done! Please check it",
+      "failed": "The scan did not work"
+    }
+  },
+  "scanError": {
+    "network": "We could not connect.",
+    "unreadable_file": "We could not open this file. Use a JPG, PNG, WebP or PDF.",
+    "too_many_pages": "You can add up to {{n}} pages.",
+    "bad_request": "Something went wrong. Pick the photo again.",
+    "too_large": "The picture is too large.",
+    "unsupported_image": "We cannot read this type of picture.",
+    "rate_limited": "Too many scans at once. Please wait a moment.",
+    "quota_device": "You have used today’s scans. Try again tomorrow, or enter your classes yourself.",
+    "quota_ip": "This network has used today’s scans. Try mobile data.",
+    "quota_global": "Today’s free scans are used up. Please try again tomorrow.",
+    "check_failed": "The browser check failed. Reload the page and try again.",
+    "invalid_key": "The Gemini API key does not work.",
+    "no_routine": "We found no routine in the picture. Take it again, straight and in good light.",
+    "ai_busy": "It is busy right now. We will try again soon.",
+    "server_error": "Something went wrong on our side. We will try again.",
+    "not_found": "Scanning is not available right now."
+  },
+  "consent": {
+    "title": "Before you scan",
+    "google": "Your picture is sent to Google Gemini, which reads the routine.",
+    "reviewers": "Because we use the free service, Google may use the picture to improve its products, and human reviewers may see it.",
+    "advice": "Crop out phone numbers and other personal details first.",
+    "accept": "I understand, scan it"
+  },
+  "review": {
+    "title": "Check your routine",
+    "text": "Tap a class to correct it.",
+    "lowConfidence": "The picture was hard to read. Please check every class.",
+    "which": {
+      "section": "Which section are you in?",
+      "group": "Which group are you in?",
+      "shift": "Which shift are you in?"
+    },
+    "all": "Show all",
+    "summary": "Classes: {{classes}} · To fix: {{red}} · To check: {{amber}}",
+    "pmText": "Classes shown very early: {{n}}. They are probably in the afternoon (PM).",
+    "pmFix": "Change them all to PM",
+    "noDay": "No day",
+    "noTime": "No time",
+    "noTitle": "No subject",
+    "period": "Period {{n}}",
+    "remove": "Remove",
+    "blocked": "Fix the red marks to save.",
+    "replace": "Save and replace my routine",
+    "add": "Add to my routine",
+    "saved": "Routine saved"
+  },
+  "field": {
+    "weekday": "Day",
+    "date": "Date",
+    "start": "Start",
+    "end": "End",
+    "period": "Period",
+    "title": "Subject",
+    "code": "Code",
+    "teacher": "Teacher",
+    "room": "Room"
+  },
+  "privacy": {
+    "title": "Privacy",
+    "device": {
+      "title": "Everything stays on your device",
+      "text": "Routines, courses and settings are stored only on this device. There is no account."
+    },
+    "scan": {
+      "title": "Scanning pictures",
+      "text": "A scan goes through our server to Google Gemini. We do not keep the picture. To answer the same picture faster, we keep only the text of the routine for 90 days, without knowing whose it is. On the free service, Google may use pictures to improve its products and human reviewers may see them. For the daily limit we keep a scrambled code of your device and network for one day."
+    },
+    "share": {
+      "title": "Sharing",
+      "text": "A share link contains the routine itself and never sends it to a server. Anyone with the link can see the routine."
+    },
+    "tracking": {
+      "title": "No tracking",
+      "text": "No ads and no analytics. The server only counts how many scans happen each day."
+    },
+    "delete": {
+      "title": "Deleting",
+      "text": "Use \"Delete all data\" in Settings to remove everything from this device."
+    }
   }
 }

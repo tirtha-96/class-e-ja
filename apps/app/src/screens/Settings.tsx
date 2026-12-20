@@ -1,29 +1,9 @@
 import { LANGUAGES } from '@class-e-ja/core';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
-import { Icon, type IconName } from '../components/Icon';
-import { Card, Chips, Page, Switch } from '../components/ui';
+import { Row, Section } from '../components/rows';
+import { Chips, Page, Switch } from '../components/ui';
 import { apply, useApp, useRoutine, useSettings } from '../data/store';
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="px-1 font-bold">{title}</h2>
-      <Card className="flex flex-col gap-4">{children}</Card>
-    </section>
-  );
-}
-
-function Row({ to, icon, label }: { to: string; icon: IconName; label: string }) {
-  return (
-    <Link to={to} className="flex min-h-12 items-center gap-3">
-      <Icon name={icon} className="size-6 text-link" />
-      <span className="flex-1 font-medium">{label}</span>
-      <Icon name="next" className="size-5 text-muted" />
-    </Link>
-  );
-}
+import { canScan } from '../scan/api';
 
 export default function Settings() {
   const { t } = useTranslation();
@@ -43,6 +23,12 @@ export default function Settings() {
           />
         )}
         <Row to="/profile" icon="user" label={t('settings.editProfile', { name: profile.name })} />
+        {canScan && <Row to="/scan" icon="scan" label={t('settings.scan')} />}
+        <Row to="/share" icon="share" label={t('settings.share')} />
+        <Row to="/i" icon="download" label={t('settings.import')} />
+      </Section>
+      <Section title={t('reminders.title')}>
+        <Row to="/reminders" icon="bell" label={t('settings.reminders')} />
       </Section>
       <Section title={t('settings.look')}>
         <Chips
@@ -67,6 +53,10 @@ export default function Settings() {
           selected={[settings.theme]}
           onToggle={(theme) => void apply({ settings: { theme } })}
         />
+      </Section>
+      <Section title={t('data.title')}>
+        <Row to="/data" icon="settings" label={t('settings.data')} />
+        <Row to="/privacy" icon="user" label={t('privacy.title')} />
       </Section>
     </Page>
   );

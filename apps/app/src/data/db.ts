@@ -1,5 +1,6 @@
 import type { ClassSession, Course, Exam, Override, Profile } from '@class-e-ja/core';
 import { Dexie, type EntityTable } from 'dexie';
+import type { ScanJob } from '../scan/queue';
 
 export interface MetaRow {
   key: string;
@@ -12,6 +13,7 @@ export class AppDb extends Dexie {
   sessions!: EntityTable<ClassSession, 'id'>;
   exams!: EntityTable<Exam, 'id'>;
   overrides!: EntityTable<Override, 'id'>;
+  scans!: EntityTable<ScanJob, 'id'>;
   /** Single values: settings and consent. */
   meta!: EntityTable<MetaRow, 'key'>;
 
@@ -24,6 +26,7 @@ export class AppDb extends Dexie {
       exams: 'id, profileId',
       overrides: 'id, profileId',
       meta: 'key',
+      scans: 'id',
     });
   }
 }

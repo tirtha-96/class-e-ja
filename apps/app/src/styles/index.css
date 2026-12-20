@@ -15,6 +15,7 @@
   --link: #4f46e5;
   --tint: #eef2ff;
   --red: #b91c1c;
+  --red-tint: #fee2e2;
   --amber: #92400e;
   --amber-tint: #fef3c7;
 }
@@ -29,6 +30,7 @@
   --link: #a5b4fc;
   --tint: #1e1b4b;
   --red: #fca5a5;
+  --red-tint: #450a0a;
   --amber: #fcd34d;
   --amber-tint: #451a03;
 }
@@ -42,6 +44,7 @@
   --color-link: var(--link);
   --color-tint: var(--tint);
   --color-red: var(--red);
+  --color-red-tint: var(--red-tint);
   --color-amber: var(--amber);
   --color-amber-tint: var(--amber-tint);
 }

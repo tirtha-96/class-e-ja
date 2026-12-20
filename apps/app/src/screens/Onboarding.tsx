@@ -7,9 +7,12 @@ import { Button, Chips, Field } from '../components/ui';
 import { toForm, toProfile } from '../data/profiles';
 import { apply, useSettings } from '../data/store';
 import { useFormat } from '../lib/format';
+import { canScan } from '../scan/api';
 
 const methods: { to: string; icon: IconName; key: string }[] = [
+  ...(canScan ? [{ to: '/scan', icon: 'scan' as const, key: 'scan' }] : []),
   { to: '/class/new', icon: 'edit', key: 'manual' },
+  { to: '/i', icon: 'share', key: 'import' },
 ];
 
 export default function Onboarding() {
@@ -22,6 +25,8 @@ export default function Onboarding() {
   const set = (changes: Partial<typeof form>) => setForm((old) => ({ ...old, ...changes }));
 
   const start = async (to: string) => {
+    // An imported routine brings its own profile, so none is created here.
+    if (to === '/i') return navigate(to);
     const profile = toProfile(form, t('profile.defaultName'));
     await apply({ put: { profiles: [profile] }, settings: { activeProfileId: profile.id } });
     // Ask the browser not to clear the routine when the phone runs low on space.

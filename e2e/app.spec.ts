@@ -1,27 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { addClass, expectNoOverflow, setUp } from './helpers';
 
 // Sunday 2026-12-20, 08:30 in Dhaka.
 const NOW = new Date('2026-12-20T02:30:00Z');
-
-async function setUp(page: Page, method: string) {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'English' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: method }).click();
-}
-
-async function addClass(page: Page, title: string) {
-  await page.getByLabel('Subject').fill(title);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-}
-
-async function expectNoOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBe(0);
-}
 
 test.beforeEach(({ page }) => page.clock.setSystemTime(NOW));
 

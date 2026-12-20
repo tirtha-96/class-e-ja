@@ -1,4 +1,4 @@
-import { fromMinutes, toMinutes } from '@class-e-ja/core';
+import { fromMinutes, isTime, toMinutes } from '@class-e-ja/core';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../lib/format';
@@ -56,14 +56,17 @@ function Wheel({ label, options, value, onChange }: WheelProps) {
 
 interface TimeFieldProps {
   label: string;
+  /** HH:mm. Anything else, such as an empty text, means not set yet. */
   value: string;
   onChange: (time: string) => void;
 }
 
-export function TimeField({ label, value, onChange }: TimeFieldProps) {
+export function TimeField({ label, value: time, onChange }: TimeFieldProps) {
   const { t } = useTranslation();
   const format = useFormat();
   const [open, setOpen] = useState(false);
+  const known = isTime(time);
+  const value = known ? time : '09:00';
   const total = toMinutes(value);
   const hour = Math.floor(total / 60);
   const minute = total % 60;
@@ -79,11 +82,16 @@ export function TimeField({ label, value, onChange }: TimeFieldProps) {
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          if (!known) onChange(value);
+          setOpen(!open);
+        }}
         className="flex min-h-14 w-full items-center justify-between gap-2 px-4"
       >
         <span className="text-sm font-semibold">{label}</span>
-        <span className="text-lg font-bold text-link tabular-nums">{format.time(value)}</span>
+        <span className="text-lg font-bold text-link tabular-nums">
+          {known ? format.time(value) : t('time.none')}
+        </span>
       </button>
       {open && (
         <div className="flex gap-2 border-t border-line p-2">

@@ -21,6 +21,10 @@ export default defineConfig(
   tseslint.configs.strict,
   astro.configs.recommended,
   {
+    // `const { unwanted, ...rest } = row` is the way to leave a field out.
+    rules: { '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }] },
+  },
+  {
     files: ['**/*.{js,mjs}', '*.ts', '**/*.config.ts'],
     languageOptions: { globals: globals.node },
   },
