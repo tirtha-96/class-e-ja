@@ -1,0 +1,19 @@
+{
+  "name": "@class-e-ja/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --port 4321",
+    "build": "astro build",
+    "preview": "astro preview --port 4322",
+    "typecheck": "astro check"
+  },
+  "dependencies": {
+    "@class-e-ja/core": "*",
+    "astro": "^7.5.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12"
+  }
+}

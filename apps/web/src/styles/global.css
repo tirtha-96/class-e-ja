@@ -1,0 +1,12 @@
+:root {
+  color-scheme: light dark;
+  --accent: light-dark(#4f46e5, #a5b4fc);
+}
+
+body {
+  margin: 0;
+  background: light-dark(#fafaf9, #0c0a09);
+  color: light-dark(#1c1917, #fafaf9);
+  font-family: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+  line-height: 1.6;
+}

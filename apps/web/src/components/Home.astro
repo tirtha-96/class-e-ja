@@ -1,0 +1,57 @@
+---
+import type { Language } from '@class-e-ja/core';
+import bn from '../i18n/bn.json';
+import en from '../i18n/en.json';
+import Base from '../layouts/Base.astro';
+
+interface Props {
+  language: Language;
+}
+
+const { language } = Astro.props;
+const t = { bn, en }[language];
+const other = language === 'bn' ? { language: 'en', href: '/en/' } : { language: 'bn', href: '/' };
+---
+
+<Base language={language} title={t.title} description={t.description}>
+  <main>
+    <img src="/icon.svg" alt="" width="80" height="80" />
+    <h1>{t.name}</h1>
+    <p class="tagline">{t.tagline}</p>
+    <p>{t.description}</p>
+    <p>{t.status}</p>
+    <a href={other.href} lang={other.language} hreflang={other.language}>
+      {t.otherLanguage}
+    </a>
+  </main>
+</Base>
+
+<style>
+  main {
+    display: flex;
+    min-height: 100dvh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 24px;
+    text-align: center;
+  }
+  h1,
+  p {
+    margin: 0;
+  }
+  img {
+    border-radius: 20px;
+  }
+  .tagline {
+    font-size: 1.25rem;
+  }
+  a {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    padding: 0 16px;
+    color: var(--accent);
+  }
+</style>
