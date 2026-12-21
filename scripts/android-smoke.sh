@@ -32,7 +32,10 @@ adb shell am start -W -n $APP/.MainActivity
 sleep 8; shot 1-start
 result=0
 { tap 'এগিয়ে যাও' && tap 'এগিয়ে যাও' && tap 'নিজে লিখব' && tap 'android.widget.EditText'; } || result=1
-adb shell input text Physics; sleep 1; adb shell input keyevent ENTER; sleep 5; shot 2-today
+adb shell input text Physics; sleep 1; adb shell input keyevent ENTER; sleep 5
+# android-alerts.sh says yes to this; here the app has to work after a no.
+tap 'এখন না' || result=1
+sleep 2; shot 2-today
 see Physics || { echo 'THE CLASS IS NOT ON THE TODAY SCREEN'; result=1; }
 # The class above needs a reminder, which Android must know about.
 adb shell dumpsys alarm | grep "$APP" > "$OUT/alarms.txt"
@@ -44,5 +47,5 @@ adb logcat -d > "$OUT/logcat.txt"
 adb shell pidof $APP > /dev/null || { echo 'APP IS NOT RUNNING'; result=1; }
 grep -q "Process: $APP" "$OUT/logcat.txt" && { echo 'THE APP CRASHED'; result=1; }
 echo '--- problems in the log'
-grep -E "FATAL EXCEPTION|SecurityException|AndroidRuntime: |Capacitor/Console.*(E |rror)|chromium.*(rror|efused)|net::ERR" "$OUT/logcat.txt" | head -60
+grep -E "FATAL EXCEPTION|E AndroidRuntime|Capacitor/Console.*(E |rror)|chromium.*(rror|efused)|net::ERR" "$OUT/logcat.txt" | head -60
 exit $result
