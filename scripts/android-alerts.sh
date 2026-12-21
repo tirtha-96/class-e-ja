@@ -30,12 +30,12 @@ set_up() {
   adb shell input text Physics; sleep 1; adb shell input keyevent ENTER; sleep 3
   see 'ক্লাসের আগে জানিয়ে দেব' && echo 'ok: asks for permission by itself' || fail 'does not ask for permission'
   tap "text=\"$1\""; shot "asks-$2"
-  tap 'নোটিফিকেশন চালু করো'; tap 'text="Allow"'
+  tap 'নোটিফিকেশন চালু করো'; tap 'permission_allow_button'
   if see 'আর একটা ধাপ'; then
-    tap 'সেটিংস খোলো'; tap 'Allow setting alarms'; sleep 1; adb shell input keyevent BACK; sleep 3
+    tap 'সেটিংস খোলো'; sleep 2; shot "exact-$2"; tap 'Allow setting alarms' || tap 'android:id/switch_widget'; sleep 1; adb shell input keyevent BACK; sleep 3
   fi
-  adb shell dumpsys package $APP | grep -q 'POST_NOTIFICATIONS: granted=true' || fail 'notification permission'
-  adb shell cmd appops get $APP SCHEDULE_EXACT_ALARM | grep -q allow || fail 'exact alarm permission'
+  adb shell dumpsys package $APP | grep -q 'POST_NOTIFICATIONS: granted=true' || { fail 'notification permission'; exit 1; }
+  adb shell cmd appops get $APP SCHEDULE_EXACT_ALARM | grep -q allow || { screen > "$OUT/exact.xml"; fail 'exact alarm permission'; }
   see 'Physics' || fail 'back in the app'; shot "ready-$2"
   adb shell input keyevent HOME; sleep 2
 }
@@ -48,7 +48,8 @@ titles | grep -q 'মিনিট পরে' && fail 'the older notification is 
 
 echo '== alarm, with the phone in deep sleep'
 set_up 'অ্যালার্ম' alarm
-adb shell input keyevent SLEEP; adb shell dumpsys battery unplug; adb shell dumpsys deviceidle force-idle
+adb shell input keyevent SLEEP; adb shell dumpsys battery unplug
+adb shell dumpsys deviceidle enable > /dev/null; adb shell dumpsys deviceidle force-idle
 clock 0849.52; expect '১০ মিনিট পরে Physics' 'alarm while the phone sleeps'
 adb shell dumpsys notification --noredact | grep -q "pkg=$APP.*channel=alarm" && echo 'ok: on the alarm channel' || fail 'alarm channel'
 adb shell dumpsys audio | grep -q 'usage=USAGE_ALARM.*state:started\|state:started.*usage=USAGE_ALARM' && echo 'ok: the alarm sound is playing' || echo 'note: could not confirm the sound'
@@ -60,6 +61,7 @@ clock 0859.52; expect 'Physics ক্লাস শুরু হয়েছে' 
 adb shell dumpsys notification --noredact | grep -q "pkg=$APP.*channel=classes" && echo 'ok: as a notification, not an alarm' || fail 'class start channel'
 
 echo '== restart, without opening the app'
+adb logcat -d > "$OUT/logcat-before-restart.txt"
 clock 0830.00; adb reboot; adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done; sleep 20
 adb shell dumpsys alarm | grep -q "RTC_WAKEUP.*$APP" && echo 'ok: reminders were set again' || fail 'reminders after a restart'
