@@ -224,7 +224,8 @@
     "room": "Room {{room}}",
     "start": "{{title}} has started",
     "until": "until {{time}}",
-    "then": "then {{title}} at {{time}}"
+    "then": "then {{title}} at {{time}}",
+    "stop": "Stop"
   },
   "reminders": {
     "title": "Notifications and vacation",

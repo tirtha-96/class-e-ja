@@ -58,12 +58,14 @@ object Scheduler {
             // A clock moved backwards must not silence everything until it catches up.
             val since = prefs(context).getLong(KEY_CHECKED, now).coerceAtMost(now)
             Notifications.createChannels(context, snapshot.channels)
-            snapshot.due(since, now).forEach { Notifications.show(context, it) }
+            snapshot.due(since, now, headStart(context)).forEach {
+                Notifications.show(context, it, snapshot.labels["stop"])
+            }
         }
         prefs(context).edit().putLong(KEY_CHECKED, now).commit()
 
         val alarms = context.getSystemService(AlarmManager::class.java)
-        val wakeUps = snapshot?.wakeUps(now, WAKE_UPS).orEmpty()
+        val wakeUps = snapshot?.wakeUps(now, WAKE_UPS, headStart(context)).orEmpty()
         for (slot in 0 until WAKE_UPS) {
             val intent = alarmIntent(context, slot)
             val backup = alarmIntent(context, BACKUP_REQUEST + slot)
@@ -83,12 +85,15 @@ object Scheduler {
         }
     }
 
+    /** Half the window, so a reminder comes at most five minutes early or late. */
+    private fun headStart(context: Context) = if (canBeExact(context)) 0 else WINDOW_MILLIS / 2
+
     /** Sends a sample through the same path as a real reminder, so it proves that path works. */
     fun test(context: Context, reminder: Snapshot.Reminder) {
         val at = now() + TEST_DELAY
         if (!canBeExact(context)) {
             // Android could hold it back for minutes, which would look like a failure.
-            Notifications.show(context, reminder)
+            Notifications.show(context, reminder, load(context)?.labels?.get("stop"))
             return
         }
         val intent =
@@ -126,7 +131,7 @@ object Scheduler {
         val (at, isAlarm) = wakeUp
         when {
             !canBeExact(context) -> {
-                // Without the permission: within ten minutes, which is still before most classes.
+                // Without the permission Android picks a moment in the next ten minutes.
                 // A window does not work while the phone sleeps deeply; the backup does.
                 alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW_MILLIS, intent)
                 alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, backup)

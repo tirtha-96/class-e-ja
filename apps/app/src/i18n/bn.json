@@ -224,7 +224,8 @@
     "room": "রুম {{room}}",
     "start": "{{title}} ক্লাস শুরু হয়েছে",
     "until": "{{time}} পর্যন্ত",
-    "then": "এরপর {{title}} {{time}}"
+    "then": "এরপর {{title}} {{time}}",
+    "stop": "বন্ধ করো"
   },
   "reminders": {
     "title": "নোটিফিকেশন ও ছুটি",

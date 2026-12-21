@@ -1,29 +1,25 @@
 import { SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import { useEffect } from 'react';
-import { isNative } from '../native/plugin';
+import { ClassEJaNative, isNative } from '../native/plugin';
 
 let dark = false;
 let headerColor: string | undefined;
 
-/** Whether the page really reaches under the status bar. Older WebViews start below it. */
-function reachesTop(): boolean {
-  const probe = document.createElement('div');
-  probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top)';
-  document.body.append(probe);
-  const inset = parseFloat(getComputedStyle(probe).paddingTop);
-  probe.remove();
-  return inset > 0;
-}
-
 function update(): void {
-  document
-    .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', headerColor ?? (dark ? '#0c0a09' : '#fafaf9'));
+  const page = dark ? '#0c0a09' : '#fafaf9';
+  const top = headerColor ?? page;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top);
   if (!isNative) return;
   const { Dark, Light } = SystemBarsStyle;
-  const onColor = headerColor !== undefined && reachesTop();
-  void SystemBars.setStyle({ bar: SystemBarType.StatusBar, style: onColor || dark ? Dark : Light });
-  void SystemBars.setStyle({ bar: SystemBarType.NavigationBar, style: dark ? Dark : Light });
+  const styles = [
+    SystemBars.setStyle({
+      bar: SystemBarType.StatusBar,
+      style: headerColor || dark ? Dark : Light,
+    }),
+    SystemBars.setStyle({ bar: SystemBarType.NavigationBar, style: dark ? Dark : Light }),
+  ];
+  // Setting a style resets the background, so the colors come last.
+  void Promise.all(styles).then(() => ClassEJaNative.setWindowColors({ top, bottom: page }));
 }
 
 export function setDark(value: boolean): void {

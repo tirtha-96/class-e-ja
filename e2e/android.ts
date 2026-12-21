@@ -23,6 +23,7 @@ export async function pretendAndroid(page: Page, manufacturer = 'google') {
           'openAppSettings',
           'sendTest',
           'addWidget',
+          'setWindowColors',
         ]),
         { name: 'addListener' },
         { name: 'removeListener' },

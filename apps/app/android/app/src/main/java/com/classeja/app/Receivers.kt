@@ -23,6 +23,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     title = intent.getStringExtra(TEST_TITLE).orEmpty(),
                     body = intent.getStringExtra(TEST_BODY).orEmpty(),
                 ),
+                Scheduler.load(context)?.labels?.get("stop"),
             )
             return
         }

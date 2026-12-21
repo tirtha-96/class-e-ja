@@ -4,6 +4,12 @@ import android.Manifest
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -23,6 +29,25 @@ import com.getcapacitor.annotation.PermissionCallback
         [Permission(alias = "notifications", strings = [Manifest.permission.POST_NOTIFICATIONS])],
 )
 class ClassEJaNativePlugin : Plugin() {
+    private class TwoColors(private val top: Int, private val bottom: Int) : Drawable() {
+        private val paint = Paint()
+
+        override fun draw(canvas: Canvas) {
+            val middle = bounds.exactCenterY()
+            paint.color = top
+            canvas.drawRect(0f, 0f, bounds.right.toFloat(), middle, paint)
+            paint.color = bottom
+            canvas.drawRect(0f, middle, bounds.right.toFloat(), bounds.bottom.toFloat(), paint)
+        }
+
+        override fun setAlpha(alpha: Int) = Unit
+
+        override fun setColorFilter(filter: ColorFilter?) = Unit
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity() = PixelFormat.OPAQUE
+    }
+
     /** Permissions change in system settings, outside the app, so report again on every return. */
     override fun handleOnResume() {
         notifyListeners("statusChanged", status())
@@ -110,6 +135,20 @@ class ClassEJaNativePlugin : Plugin() {
             ),
         )
         call.resolve()
+    }
+
+    /**
+     * Colors the strips behind the status and navigation bars. Newer WebViews draw there
+     * themselves; on older ones this makes the page look just as complete.
+     */
+    @PluginMethod
+    fun setWindowColors(call: PluginCall) {
+        val top = Color.parseColor(call.getString("top"))
+        val bottom = Color.parseColor(call.getString("bottom"))
+        activity.runOnUiThread {
+            activity.window.decorView.background = TwoColors(top, bottom)
+            call.resolve()
+        }
     }
 
     /** Asks the home screen to add the widget. */

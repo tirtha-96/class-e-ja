@@ -71,6 +71,18 @@ class SnapshotTest {
         assertEquals(1, snapshot.wakeUps(at("2026-12-20T07:00"), 1).size)
     }
 
+    /** Used when Android may hold alarms back for some minutes. */
+    @Test
+    fun aHeadStartOnlyMovesRemindersThatMayBeEarly() {
+        val five = 5 * 60_000L
+        val item = snapshot.reminders.first()
+        val early = snapshot.copy(reminders = listOf(item.copy(mayBeEarly = true), item))
+        val moments = early.wakeUps(at("2026-12-20T07:00"), 10, five).map { it.first }
+        assertEquals(listOf(at("2026-12-20T07:55"), at("2026-12-20T08:00")), moments)
+        assertEquals(1, early.due(at("2026-12-20T07:00"), at("2026-12-20T07:55"), five).size)
+        assertEquals(0, early.due(at("2026-12-20T07:00"), at("2026-12-20T07:55")).size)
+    }
+
     @Test
     fun findsTheRunningAndTheNextClass() {
         assertNull(snapshot.runningClass(at("2026-12-20T08:59")))

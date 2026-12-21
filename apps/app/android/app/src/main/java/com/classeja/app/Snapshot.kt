@@ -27,9 +27,13 @@ data class Snapshot(
         val until: Long,
         val title: String,
         val body: String,
+        /** Better early than late. True before class; "has started" must never be early. */
+        val mayBeEarly: Boolean = false,
     ) {
         val isAlarm
             get() = channel == ALARM
+
+        fun timeWith(headStart: Long) = if (mayBeEarly) at - headStart else at
     }
 
     data class ClassItem(
@@ -44,15 +48,18 @@ data class Snapshot(
         val room: String,
     )
 
-    /** Reminders that came due after [since] and still matter. */
-    fun due(since: Long, now: Long): List<Reminder> =
-        reminders.filter { it.at in (since + 1)..now && it.until > now }
+    /**
+     * Reminders that came due after [since] and still matter. [headStart] is used when Android may
+     * hold reminders back, so that they come a little early instead of too late.
+     */
+    fun due(since: Long, now: Long, headStart: Long = 0): List<Reminder> =
+        reminders.filter { it.timeWith(headStart) in (since + 1)..now && it.until > now }
 
     /** The next [count] moments at which reminders are due, and whether one of them is an alarm. */
-    fun wakeUps(now: Long, count: Int): List<Pair<Long, Boolean>> =
+    fun wakeUps(now: Long, count: Int, headStart: Long = 0): List<Pair<Long, Boolean>> =
         reminders
-            .filter { it.at > now }
-            .groupBy { it.at }
+            .groupBy { it.timeWith(headStart) }
+            .filterKeys { it > now }
             .toSortedMap()
             .map { (at, group) -> at to group.any { it.isAlarm } }
             .take(count)
@@ -102,6 +109,7 @@ data class Snapshot(
                             until = millis(it.getString("until")),
                             title = it.getString("title"),
                             body = it.getString("body"),
+                            mayBeEarly = it.optBoolean("mayBeEarly"),
                         )
                     },
                 classes =

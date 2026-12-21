@@ -22,6 +22,7 @@ export interface ClassEJaNativePlugin {
   openBackgroundSettings(): Promise<void>;
   /** Arrives after 10 seconds, through the same path as a real reminder. */
   sendTest(options: { alarm: boolean; title: string; body: string }): Promise<void>;
+  setWindowColors(options: { top: string; bottom: string }): Promise<void>;
   /** `asked` is false when the home screen cannot add widgets for apps. */
   addWidget(): Promise<{ asked: boolean }>;
   addListener(

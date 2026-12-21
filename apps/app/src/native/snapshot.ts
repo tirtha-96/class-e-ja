@@ -21,7 +21,7 @@ type Channel = 'classes' | 'alarm' | 'exam';
 export interface Snapshot {
   zone: string;
   channels: Record<Channel, string>;
-  labels: Record<'now' | 'next' | 'then' | 'empty', string>;
+  labels: Record<'now' | 'next' | 'then' | 'empty' | 'stop', string>;
   reminders: {
     channel: Channel;
     /** One class keeps one notification: "has started" replaces "in 10 minutes". */
@@ -30,6 +30,8 @@ export interface Snapshot {
     until: string;
     title: string;
     body: string;
+    /** Without the exact-alarm permission, a little early is better than too late. */
+    mayBeEarly?: boolean;
   }[];
   classes: {
     start: string;
@@ -95,6 +97,7 @@ export function createSnapshot(
         time: format.duration(reminder.minutesBefore),
       }),
       body: join(format.time(start), roomText(room)),
+      mayBeEarly: true,
     };
   };
 
@@ -110,6 +113,7 @@ export function createSnapshot(
       next: t('today.next'),
       then: t('today.thenLabel'),
       empty: t('today.emptyTitle'),
+      stop: t('notify.stop'),
     },
     reminders: schedule.reminders.map((reminder) => ({
       at: `${reminder.date}T${reminder.time}`,

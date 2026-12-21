@@ -55,7 +55,7 @@ adb shell dumpsys notification --noredact | grep -q "pkg=$APP.*channel=alarm" &&
 adb shell dumpsys audio | grep -q 'usage=USAGE_ALARM.*state:started\|state:started.*usage=USAGE_ALARM' && echo 'ok: the alarm sound is playing' || echo 'note: could not confirm the sound'
 adb shell dumpsys deviceidle unforce > /dev/null; adb shell dumpsys battery reset
 adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 2; adb shell cmd statusbar expand-notifications; sleep 2; shot alarm
-tap 'বন্ধ করো' && { sleep 2; titles | grep -q 'মিনিট পরে' && fail 'stop button' || echo 'ok: the button stops the alarm'; }
+tap 'text="বন্ধ করো"' && { sleep 2; titles | grep -q 'মিনিট পরে' && fail 'stop button' || echo 'ok: the button stops the alarm'; } || fail 'no stop button'
 adb shell cmd statusbar collapse
 clock 0859.52; expect 'Physics ক্লাস শুরু হয়েছে' 'class start is announced'
 adb shell dumpsys notification --noredact | grep -q "pkg=$APP.*channel=classes" && echo 'ok: as a notification, not an alarm' || fail 'class start channel'
@@ -66,19 +66,22 @@ clock 0830.00; adb reboot; adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done; sleep 20
 adb shell dumpsys alarm | grep -q "RTC_WAKEUP.*$APP" && echo 'ok: reminders were set again' || fail 'reminders after a restart'
 adb root > /dev/null; sleep 3; adb wait-for-device; adb shell wm dismiss-keyguard
-clock 0849.52; expect '১০ মিনিট পরে Physics' 'reminder after a restart'
+# A phone that has just started is slow to notice the new time.
+clock 0848.30; expect '১০ মিনিট পরে Physics' 'reminder after a restart' 75
 
 echo '== without the exact alarm permission'
 adb shell cmd appops set $APP SCHEDULE_EXACT_ALARM deny; sleep 2
 clock 0830.00; open_app; adb shell input keyevent HOME; sleep 2
-clock 0849.52; expect '১০ মিনিট পরে Physics' 'still reminds before class' 240
+# Android may choose any moment from 08:45 to 08:55
+clock 0844.40; expect '১০ মিনিট পরে Physics' 'still reminds well before class' 330; adb shell date
 adb shell cmd appops set $APP SCHEDULE_EXACT_ALARM allow
 
 echo '== widget'
 clock 0905.00; open_app
-tap 'সেটিংস' && tap 'হোম স্ক্রিনে উইজেট বসাও'; sleep 3; shot widget-ask
-screen | grep -oE 'text="[^"]+"' | head -12
-tap 'dd to home screen' || tap 'utomatically' || fail 'add the widget'
+adb shell dumpsys window | grep -oE 'LIGHT_(NAVIGATION|STATUS)_BARS' | sort | uniq -c
+tap 'text="সেটিংস"'; adb shell input swipe 160 480 160 280 400; sleep 2
+tap 'হোম স্ক্রিনে উইজেট বসাও'; sleep 3; shot widget-ask
+tap 'text="ADD TO HOME SCREEN"' || tap 'dd to home screen' || fail 'add the widget'
 sleep 6; adb shell input keyevent HOME; sleep 2
 for _ in 1 2 3; do screen | grep -q 'এখন চলছে' && break; adb shell input swipe 280 300 40 300 200; sleep 3; done
 shot widget

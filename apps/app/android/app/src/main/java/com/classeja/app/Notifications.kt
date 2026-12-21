@@ -73,7 +73,8 @@ object Notifications {
 
     fun cancel(context: Context, group: String) = manager(context).cancel(group, ID)
 
-    fun show(context: Context, reminder: Snapshot.Reminder) {
+    /** [stopLabel] comes from the app, because its language can differ from the phone's. */
+    fun show(context: Context, reminder: Snapshot.Reminder, stopLabel: String?) {
         if (!allowed(context)) return
         val timeout =
             if (reminder.isAlarm) ALARM_MILLIS else reminder.until - System.currentTimeMillis()
@@ -96,7 +97,8 @@ object Notifications {
                 .setTimeoutAfter(timeout)
                 .setAutoCancel(true)
         if (reminder.isAlarm) {
-            builder.addAction(0, context.getString(R.string.alarm_stop), stop(context, reminder.group))
+            val label = stopLabel ?: context.getString(R.string.alarm_stop)
+            builder.addAction(0, label, stop(context, reminder.group))
         }
         val notification = builder.build()
         // Repeats the sound until the notification is opened, dismissed or times out.
