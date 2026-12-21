@@ -12,7 +12,10 @@ result=0
 fail() { echo "FAILED: $1"; result=1; shot "failed-$(date +%s)"; }
 adb root > /dev/null; sleep 3; adb wait-for-device
 adb shell settings put global auto_time 0
-adb shell setprop persist.sys.timezone Asia/Dhaka
+adb shell settings put global auto_time_zone 0
+# The emulator goes back to UTC after a restart, so this is needed twice.
+use_dhaka() { adb shell cmd alarm set-timezone Asia/Dhaka; sleep 1; adb shell date; }
+use_dhaka
 # clock HHMM.SS sets Monday 2026-12-21, a normal class day
 clock() { adb shell "date 1221${1%.*}2026.${1#*.}" > /dev/null; sleep 1; }
 titles() { adb shell dumpsys notification --noredact | awk -v app="pkg=$APP" '/NotificationRecord\(/ { mine = index($0, app) } mine && /android.title=/'; }
@@ -65,7 +68,7 @@ adb logcat -d > "$OUT/logcat-before-restart.txt"
 clock 0830.00; adb reboot; adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done; sleep 20
 adb shell dumpsys alarm | grep -q "RTC_WAKEUP.*$APP" && echo 'ok: reminders were set again' || fail 'reminders after a restart'
-adb root > /dev/null; sleep 3; adb wait-for-device; adb shell wm dismiss-keyguard
+adb root > /dev/null; sleep 3; adb wait-for-device; adb shell wm dismiss-keyguard; use_dhaka
 # A phone that has just started is slow to notice the new time.
 clock 0848.30; expect '১০ মিনিট পরে Physics' 'reminder after a restart' 75
 
