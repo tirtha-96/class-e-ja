@@ -16,8 +16,8 @@ adb shell settings put global auto_time_zone 0
 # The emulator goes back to UTC after a restart, so this is needed twice.
 use_dhaka() { adb shell cmd alarm set-timezone Asia/Dhaka; sleep 1; adb shell date; }
 use_dhaka
-# clock HHMM.SS sets Monday 2026-12-21, a normal class day
-clock() { adb shell "date 1221${1%.*}2026.${1#*.}" > /dev/null; sleep 1; }
+# clock HHMM.SS [MMDD] sets a Monday, a normal class day: 2026-12-21 unless another is given
+clock() { adb shell "date ${2:-1221}${1%.*}2026.${1#*.}" > /dev/null; sleep 1; }
 titles() { adb shell dumpsys notification --noredact | awk -v app="pkg=$APP" '/NotificationRecord\(/ { mine = index($0, app) } mine && /android.title=/'; }
 # expect <text> <what it proves> [tries of 2 seconds]
 expect() {
@@ -69,18 +69,19 @@ clock 0830.00; adb reboot; adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done; sleep 20
 adb shell dumpsys alarm | grep -q "RTC_WAKEUP.*$APP" && echo 'ok: reminders were set again' || fail 'reminders after a restart'
 adb root > /dev/null; sleep 3; adb wait-for-device; adb shell wm dismiss-keyguard; use_dhaka
-# A phone that has just started is slow to notice the new time.
-clock 0848.30; expect '১০ মিনিট পরে Physics' 'reminder after a restart' 75
+# The emulator restarts with today's real date. Going forward to the next Monday tests the alarm that
+# was set while starting up. (Going back in time is not realistic, and Android 14 tells apps late.)
+clock 0849.52 1228; expect '১০ মিনিট পরে Physics' 'reminder after a restart'
 
 echo '== without the exact alarm permission'
 adb shell cmd appops set $APP SCHEDULE_EXACT_ALARM deny; sleep 2
-clock 0830.00; open_app; adb shell input keyevent HOME; sleep 2
+clock 0830.00 1228; open_app; adb shell input keyevent HOME; sleep 2
 # Android may choose any moment from 08:45 to 08:55
-clock 0844.40; expect '১০ মিনিট পরে Physics' 'still reminds well before class' 330; adb shell date
+clock 0844.40 1228; expect '১০ মিনিট পরে Physics' 'still reminds well before class' 330; adb shell date
 adb shell cmd appops set $APP SCHEDULE_EXACT_ALARM allow
 
 echo '== widget'
-clock 0905.00; open_app
+clock 0905.00 1228; open_app
 adb shell dumpsys window | grep -oE 'LIGHT_(NAVIGATION|STATUS)_BARS' | sort | uniq -c
 tap 'text="সেটিংস"'; adb shell input swipe 160 480 160 280 400; sleep 2
 tap 'হোম স্ক্রিনে উইজেট বসাও'; sleep 3; shot widget-ask
