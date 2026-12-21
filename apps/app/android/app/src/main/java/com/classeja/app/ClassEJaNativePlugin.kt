@@ -1,6 +1,8 @@
 package com.classeja.app
 
 import android.Manifest
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -69,6 +71,59 @@ class ClassEJaNativePlugin : Plugin() {
         call.resolve()
     }
 
+    /** Opens the settings of a channel the user made silent. */
+    @PluginMethod
+    fun openChannelSettings(call: PluginCall) {
+        open(
+            Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .putExtra(Settings.EXTRA_CHANNEL_ID, Notifications.silenced(context))
+        )
+        call.resolve()
+    }
+
+    /** Opens the phone maker's own "autostart" screen, or the app details where there is none. */
+    @PluginMethod
+    fun openBackgroundSettings(call: PluginCall) {
+        val opened =
+            AUTOSTART_SCREENS.any { (app, screen) ->
+                runCatching { activity.startActivity(Intent().setClassName(app, screen)) }.isSuccess
+            }
+        if (!opened) open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri()))
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun sendTest(call: PluginCall) {
+        val now = System.currentTimeMillis()
+        Scheduler.test(
+            context,
+            Snapshot.Reminder(
+                channel =
+                    if (call.getBoolean("alarm", false) == true) Snapshot.ALARM
+                    else Snapshot.CLASSES,
+                group = "test",
+                at = now,
+                until = now + 60_000,
+                title = call.getString("title").orEmpty(),
+                body = call.getString("body").orEmpty(),
+            ),
+        )
+        call.resolve()
+    }
+
+    /** Asks the home screen to add the widget. */
+    @PluginMethod
+    fun addWidget(call: PluginCall) {
+        val widgets = context.getSystemService(AppWidgetManager::class.java)
+        val asked =
+            widgets.isRequestPinAppWidgetSupported &&
+                widgets.requestPinAppWidget(widget(), null, null)
+        call.resolve(JSObject().put("asked", asked))
+    }
+
+    private fun widget() = ComponentName(context, NextClassWidgetReceiver::class.java)
+
     @PluginMethod
     fun openAppSettings(call: PluginCall) {
         open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri()))
@@ -85,6 +140,14 @@ class ClassEJaNativePlugin : Plugin() {
                     .getSystemService(PowerManager::class.java)
                     .isIgnoringBatteryOptimizations(context.packageName),
             )
+            .put("silenced", Notifications.silenced(context) != null)
+            .put(
+                "hasWidget",
+                context
+                    .getSystemService(AppWidgetManager::class.java)
+                    .getAppWidgetIds(widget())
+                    .isNotEmpty(),
+            )
             .put("manufacturer", Build.MANUFACTURER.lowercase())
 
     private fun packageUri() = Uri.fromParts("package", context.packageName, null)
@@ -97,5 +160,26 @@ class ClassEJaNativePlugin : Plugin() {
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri())
                 )
             }
+    }
+
+    private companion object {
+        /** Phones that keep apps from starting in the background until the user allows it here. */
+        val AUTOSTART_SCREENS =
+            listOf(
+                "com.miui.securitycenter" to
+                    "com.miui.permcenter.autostart.AutoStartManagementActivity",
+                "com.coloros.safecenter" to
+                    "com.coloros.safecenter.startupapp.StartupAppListActivity",
+                "com.oplus.safecenter" to
+                    "com.oplus.safecenter.startupapp.view.StartupAppListActivity",
+                "com.oppo.safe" to "com.oppo.safe.permission.startup.StartupAppListActivity",
+                "com.vivo.permissionmanager" to
+                    "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
+                "com.iqoo.secure" to "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager",
+                "com.huawei.systemmanager" to
+                    "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+                "com.transsion.phonemaster" to
+                    "com.cyin.himgr.autostart.AutoStartActivity",
+            )
     }
 }

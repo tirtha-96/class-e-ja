@@ -16,7 +16,7 @@ function reminders(
   settings: Partial<Settings> = {},
   vacationUntil?: string,
 ) {
-  const all = { ...DEFAULT_SETTINGS, ...settings };
+  const all = { ...DEFAULT_SETTINGS, startNotification: false, ...settings };
   return buildSchedule(data, all, at(now, { vacationUntil }), 7).reminders.map(
     (r) => `${r.kind} ${r.date} ${r.time}`,
   );
@@ -32,6 +32,21 @@ describe('buildSchedule', () => {
 
   it('skips reminders that are already past', () => {
     expect(reminders(sunday, '2026-12-20T08:50')).toEqual(['class 2026-12-20 09:50']);
+  });
+
+  it('goes class by class: before it, at its start, then the same for the next one', () => {
+    expect(reminders(sunday, '2026-12-20T08:00', { startNotification: true })).toEqual([
+      'class 2026-12-20 08:50',
+      'start 2026-12-20 09:00',
+      'class 2026-12-20 09:50',
+      'start 2026-12-20 10:00',
+    ]);
+  });
+
+  it('knows which class follows the one that starts', () => {
+    const { reminders: list } = buildSchedule(sunday, DEFAULT_SETTINGS, at('2026-12-20T08:55'), 1);
+    const starts = list.flatMap((r) => (r.kind === 'start' ? [r.next?.sessionId] : []));
+    expect(starts).toEqual(['second', 'muted']);
   });
 
   it('can be turned off, leaving only the first-class alarm', () => {

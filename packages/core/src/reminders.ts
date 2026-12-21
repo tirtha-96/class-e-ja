@@ -15,6 +15,8 @@ export const EXAM_REMINDER_TIME = '20:00';
 /** A reminder at a local date and time, in the routine's timezone. */
 export type Reminder = { date: string; time: string } & (
   | { kind: 'class' | 'firstClass'; occurrence: Occurrence; minutesBefore: number }
+  /** The class starts now. `next` is the class after it on the same day. */
+  | { kind: 'start'; occurrence: Occurrence; next: Occurrence | undefined }
   | { kind: 'exam'; exam: Exam }
 );
 
@@ -41,7 +43,7 @@ export function buildSchedule(
 ): Schedule {
   const days = upcomingDays(routine, options, dayCount);
   const reminders: Reminder[] = [];
-  const { reminderMinutesBefore, firstClassAlarm } = settings;
+  const { reminderMinutesBefore, startNotification, firstClassAlarm } = settings;
 
   for (const { date, classes } of days) {
     const [first] = classes;
@@ -54,15 +56,20 @@ export function buildSchedule(
         ...before(date, first.start, minutesBefore),
       });
     }
-    // 0 minutes turns class reminders off.
-    for (const occurrence of reminderMinutesBefore > 0 ? classes : []) {
+    for (const occurrence of classes) {
       if (!occurrence.course.alarmEnabled) continue;
-      reminders.push({
-        kind: 'class',
-        occurrence,
-        minutesBefore: reminderMinutesBefore,
-        ...before(date, occurrence.start, reminderMinutesBefore),
-      });
+      if (reminderMinutesBefore > 0) {
+        reminders.push({
+          kind: 'class',
+          occurrence,
+          minutesBefore: reminderMinutesBefore,
+          ...before(date, occurrence.start, reminderMinutesBefore),
+        });
+      }
+      if (startNotification) {
+        const next = classes.find((other) => other.start > occurrence.start);
+        reminders.push({ kind: 'start', occurrence, next, date, time: occurrence.start });
+      }
     }
   }
 

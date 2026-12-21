@@ -86,9 +86,10 @@ The file to upload is `apps/app/android/app/build/outputs/bundle/release/app-rel
 An emulator does not show how phone makers stop background apps. Try at least one Xiaomi, Oppo, Vivo or Realme phone:
 
 - [ ] A class reminder arrives on time with the app closed and the screen off
-- [ ] The first-class alarm rings, and stops when the notification is opened or dismissed
+- [ ] The alarm rings, also with the ringer off, and its button stops it
+- [ ] Another notification arrives when class starts, without an alarm
 - [ ] Reminders still arrive after a restart, without opening the app
 - [ ] Denying "Alarms & reminders" shows the banner, and reminders still come, perhaps late
 - [ ] Vacation mode silences everything
-- [ ] Both widgets show the right class and change when a class ends
+- [ ] The widget shows the running class and changes when it ends
 - [ ] Scanning a QR code, sending a file and restoring a backup work

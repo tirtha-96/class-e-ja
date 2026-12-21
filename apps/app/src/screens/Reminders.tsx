@@ -1,11 +1,11 @@
 import { addDays, dateInZone, zoneOf } from '@class-e-ja/core';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/Icon';
 import { Button, Card, Chips, Field, Page, Switch } from '../components/ui';
 import { apply, useRoutine, useSettings } from '../data/store';
 import { useFormat } from '../lib/format';
 import { deviceZone } from '../lib/time';
+import { showToast } from '../lib/toast';
 import { ClassEJaNative, isNative } from '../native/plugin';
 import { setNativeStatus, useNativeStatus } from '../native/sync';
 
@@ -17,59 +17,113 @@ const BRANDS: [RegExp, string][] = [
   [/samsung/, 'samsung'],
 ];
 
-function Notice({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
+type StepState = 'done' | 'needed' | 'optional';
+
+interface StepProps {
+  state: StepState;
+  title: string;
+  text: string;
+  action: string;
+  onAction: () => void;
+}
+
+/** One thing Android has to allow. Finished steps shrink to a single line. */
+function Step({ state, title, text, action, onAction }: StepProps) {
+  const done = state === 'done';
   return (
-    <section className="flex flex-col gap-3 rounded-[20px] bg-amber-tint p-4 text-amber">
-      <h2 className="flex items-center gap-2 font-bold">
-        <Icon name="alert" />
-        {title}
-      </h2>
-      <p>{text}</p>
-      {children}
-    </section>
+    <li className="flex gap-3 py-4">
+      <span
+        className={`grid size-8 shrink-0 place-items-center rounded-full ${done ? 'bg-accent text-white' : state === 'needed' ? 'bg-amber-tint text-amber' : 'bg-tint text-link'}`}
+      >
+        <Icon
+          name={done ? 'check' : state === 'needed' ? 'alert' : 'settings'}
+          className="size-5"
+        />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-3 pt-0.5">
+        <h2 className="font-semibold">{title}</h2>
+        {!done && (
+          <>
+            <p className="-mt-2 whitespace-pre-line text-muted">{text}</p>
+            <Button
+              variant={state === 'needed' ? 'primary' : 'secondary'}
+              className="self-start"
+              onClick={onAction}
+            >
+              {action}
+            </Button>
+          </>
+        )}
+      </div>
+    </li>
   );
 }
 
-function Permissions() {
+function Setup() {
   const { t } = useTranslation();
   const status = useNativeStatus((state) => state.status);
-  if (!isNative) return <Notice title={t('reminders.webTitle')} text={t('reminders.webText')} />;
+  if (!isNative) {
+    return (
+      <section className="rounded-[20px] bg-amber-tint p-4 text-amber">
+        <h2 className="font-bold">{t('reminders.webTitle')}</h2>
+        <p className="mt-1">{t('reminders.webText')}</p>
+      </section>
+    );
+  }
   if (!status) return null;
   const brand = BRANDS.find(([pattern]) => pattern.test(status.manufacturer))?.[1];
+  const popups = status.notifications && !status.silenced;
+  const test = async (alarm: boolean) => {
+    await ClassEJaNative.sendTest({
+      alarm,
+      title: t(alarm ? 'alerts.testAlarmTitle' : 'alerts.testTitle'),
+      body: t('alerts.testBody'),
+    });
+    showToast(t('alerts.testSent'));
+  };
   return (
-    <>
-      {!status.notifications && (
-        <Notice title={t('reminders.blockedTitle')} text={t('reminders.blockedText')}>
-          <Button onClick={() => void ClassEJaNative.requestNotifications().then(setNativeStatus)}>
-            {t('reminders.allow')}
-          </Button>
-        </Notice>
-      )}
-      {status.notifications && !status.exactAlarms && (
-        <Notice title={t('reminders.exactTitle')} text={t('reminders.exactText')}>
-          <Button onClick={() => void ClassEJaNative.openExactAlarmSettings()}>
-            {t('reminders.openSettings')}
-          </Button>
-        </Notice>
-      )}
-      {!status.batteryUnrestricted && (
-        <Card>
-          <details>
-            <summary className="flex min-h-12 items-center gap-2 font-semibold">
-              <Icon name="bell" className="size-6 text-link" />
-              {t('battery.title')}
-            </summary>
-            <div className="flex flex-col gap-3 pt-2">
-              <p className="text-muted">{t('battery.text')}</p>
-              <p className="whitespace-pre-line">{t(`battery.${brand ?? 'general'}`)}</p>
-              <Button variant="secondary" onClick={() => void ClassEJaNative.openAppSettings()}>
-                {t('reminders.openSettings')}
+    <Card className="px-4 py-0">
+      <ul className="divide-y divide-line">
+        <Step
+          state={popups ? 'done' : 'needed'}
+          title={t(popups ? 'reminders.popupsOn' : 'reminders.blockedTitle')}
+          text={t(status.silenced ? 'reminders.silencedText' : 'reminders.blockedText')}
+          action={t('reminders.allow')}
+          onAction={() =>
+            void (status.notifications
+              ? ClassEJaNative.openChannelSettings()
+              : ClassEJaNative.requestNotifications().then(setNativeStatus))
+          }
+        />
+        <Step
+          state={status.exactAlarms ? 'done' : 'needed'}
+          title={t(status.exactAlarms ? 'reminders.exactOn' : 'reminders.exactTitle')}
+          text={t('alerts.exactText')}
+          action={t('reminders.openSettings')}
+          onAction={() => void ClassEJaNative.openExactAlarmSettings()}
+        />
+        <Step
+          state={status.batteryUnrestricted ? 'done' : 'optional'}
+          title={t(status.batteryUnrestricted ? 'battery.on' : 'battery.title')}
+          text={t(`battery.${brand ?? 'general'}`)}
+          action={t('reminders.openSettings')}
+          onAction={() => void ClassEJaNative.openBackgroundSettings()}
+        />
+        {popups && (
+          <li className="flex flex-col gap-3 py-4">
+            <p className="text-muted">{t('alerts.testText')}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="secondary" className="px-2" onClick={() => void test(false)}>
+                {t('alerts.notify')}
+              </Button>
+              <Button variant="secondary" className="px-2" onClick={() => void test(true)}>
+                {t('alerts.alarm')}
               </Button>
             </div>
-          </details>
-        </Card>
-      )}
-    </>
+          </li>
+        )}
+      </ul>
+    </Card>
   );
 }
 
@@ -77,7 +131,13 @@ export default function Reminders() {
   const { t } = useTranslation();
   const format = useFormat();
   const { profile } = useRoutine();
-  const { reminderMinutesBefore, firstClassAlarm, vacationUntil } = useSettings();
+  const {
+    reminderMinutesBefore,
+    reminderStyle,
+    startNotification,
+    firstClassAlarm,
+    vacationUntil,
+  } = useSettings();
   const today = dateInZone(new Date(), zoneOf(profile, deviceZone()));
   const onVacation = vacationUntil !== undefined && vacationUntil > today;
 
@@ -91,13 +151,32 @@ export default function Reminders() {
 
   return (
     <Page title={t('reminders.title')} back="/settings">
-      <Permissions />
-      <Card>
+      <Setup />
+      <Card className="flex flex-col gap-5">
         <Chips
           label={t('reminders.before')}
           options={minutes([0, 5, 10, 15, 30], reminderMinutesBefore)}
           selected={[reminderMinutesBefore]}
           onToggle={(value) => void apply({ settings: { reminderMinutesBefore: value } })}
+        />
+        {reminderMinutesBefore > 0 && (
+          <Chips
+            label={t('alerts.style')}
+            options={(['notify', 'alarm'] as const).map((value) => ({
+              value,
+              label: t(`alerts.${value}`),
+            }))}
+            selected={[reminderStyle]}
+            onToggle={(value) => void apply({ settings: { reminderStyle: value } })}
+          />
+        )}
+      </Card>
+      <Card>
+        <Switch
+          label={t('reminders.start')}
+          hint={t('reminders.startHint')}
+          checked={startNotification}
+          onChange={(on) => void apply({ settings: { startNotification: on } })}
         />
       </Card>
       <Card className="flex flex-col gap-4">

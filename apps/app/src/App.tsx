@@ -1,6 +1,14 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+} from 'react-router';
 import { Shell, Toaster } from './components/Shell';
 import { Button, Empty, Skeleton } from './components/ui';
 import { load, useApp } from './data/store';
@@ -21,6 +29,16 @@ const Data = lazy(() => import('./screens/Data'));
 const Scan = lazy(() => import('./screens/Scan'));
 const Review = lazy(() => import('./screens/Review'));
 const Privacy = lazy(() => import('./screens/Privacy'));
+
+/** New screens start at the top. Going back keeps the browser's own position. */
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  const type = useNavigationType();
+  useLayoutEffect(() => {
+    if (type !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, type]);
+  return null;
+}
 
 /** Screens below need a routine. Without one, first-time setup comes first. */
 function NeedsProfile() {
@@ -45,6 +63,7 @@ export function App() {
   }
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Suspense fallback={<Skeleton />}>
         <Routes>
           <Route path="/welcome" element={<Onboarding />} />

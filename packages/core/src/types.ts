@@ -86,7 +86,11 @@ export interface Settings {
   language: 'bn' | 'en';
   banglaNumerals: boolean;
   theme: 'system' | 'light' | 'dark';
+  /** 0 turns the reminder before class off. */
   reminderMinutesBefore: number;
+  /** What the reminder before class does. The one at the start is always a notification. */
+  reminderStyle: 'notify' | 'alarm';
+  startNotification: boolean;
   firstClassAlarm: { enabled: boolean; minutesBefore: number };
   examEveReminder: boolean;
   /** Classes resume on this ISO date. */
@@ -99,6 +103,8 @@ export const DEFAULT_SETTINGS: Settings = {
   banglaNumerals: true,
   theme: 'system',
   reminderMinutesBefore: 10,
+  reminderStyle: 'notify',
+  startNotification: true,
   firstClassAlarm: { enabled: false, minutesBefore: 60 },
   examEveReminder: true,
 };

@@ -7,7 +7,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
   return (
     <section className="flex flex-col gap-2">
       <h2 className="px-1 font-bold">{title}</h2>
-      <Card className="flex flex-col gap-4">{children}</Card>
+      <Card className="flex flex-col divide-y divide-line px-4 py-0 *:py-3">{children}</Card>
     </section>
   );
 }
@@ -21,7 +21,9 @@ interface RowProps {
 function RowBody({ icon, label, hint }: RowProps) {
   return (
     <>
-      <Icon name={icon} className="size-6 text-link" />
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tint text-link">
+        <Icon name={icon} className="size-5" />
+      </span>
       <span className="flex-1 text-left">
         <span className="block font-medium">{label}</span>
         {hint && <span className="block text-sm text-muted">{hint}</span>}

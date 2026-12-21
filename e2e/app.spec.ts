@@ -6,7 +6,7 @@ const NOW = new Date('2026-12-20T02:30:00Z');
 
 test.beforeEach(({ page }) => page.clock.setSystemTime(NOW));
 
-test('first run: Bangla first, then a class and its countdown on Today', async ({ page }) => {
+test('first run: Bangla first, then a class and its its time on Today', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
   await expectNoOverflow(page);
@@ -19,10 +19,9 @@ test('first run: Bangla first, then a class and its countdown on Today', async (
   await addClass(page, 'Physics');
 
   const hero = page.getByTestId('hero');
-  await expect(hero).toContainText('Next class · Today');
+  await expect(hero).toContainText('Next class, today');
   await expect(hero).toContainText('Physics');
   await expect(hero).toContainText('9:30 AM – 10:30');
-  await expect(hero).toContainText(/Starts in59:\d\d/);
   await expectNoOverflow(page);
 
   await page.reload();

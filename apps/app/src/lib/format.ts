@@ -20,6 +20,10 @@ export interface Format {
   /** Digits in the chosen numeral style. */
   num: (value: number | string) => string;
   time: (time: string) => string;
+  /** Only the numbers, like "৯:৩০". */
+  clock: (time: string) => string;
+  /** Only the part of the day, like "সকাল" or "AM". */
+  part: (time: string) => string;
   range: (start: string, end: string) => string;
   date: (isoDate: string) => string;
   duration: (minutes: number) => string;
@@ -29,8 +33,8 @@ export function createFormat(t: TFunction, language: string, banglaNumerals: boo
   const num = (value: number | string) =>
     language === 'bn' && banglaNumerals ? toBanglaDigits(String(value)) : String(value);
   const clock = (time: string) => num(`${Number(time.slice(0, 2)) % 12 || 12}:${time.slice(3)}`);
-  const time = (value: string) =>
-    t('format.time', { part: t(`dayPart.${dayPart(value)}`), time: clock(value) });
+  const part = (time: string) => t(`dayPart.${dayPart(time)}`);
+  const time = (value: string) => t('format.time', { part: part(value), time: clock(value) });
   const dates = new Intl.DateTimeFormat(`${language === 'bn' ? 'bn-BD' : 'en-GB'}-u-nu-latn`, {
     day: 'numeric',
     month: 'long',
@@ -39,6 +43,8 @@ export function createFormat(t: TFunction, language: string, banglaNumerals: boo
   return {
     num,
     time,
+    clock,
+    part,
     range: (start, end) => `${time(start)} – ${clock(end)}`,
     date: (isoDate) => num(dates.format(new Date(`${isoDate}T00:00:00Z`))),
     duration: (minutes) => {

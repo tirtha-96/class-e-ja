@@ -1,8 +1,11 @@
 import { LANGUAGES } from '@class-e-ja/core';
 import { useTranslation } from 'react-i18next';
-import { Row, Section } from '../components/rows';
+import { Row, RowButton, Section } from '../components/rows';
 import { Chips, Page, Switch } from '../components/ui';
 import { apply, useApp, useRoutine, useSettings } from '../data/store';
+import { showToast } from '../lib/toast';
+import { ClassEJaNative } from '../native/plugin';
+import { useNativeStatus } from '../native/sync';
 import { canScan } from '../scan/api';
 
 export default function Settings() {
@@ -10,6 +13,13 @@ export default function Settings() {
   const settings = useSettings();
   const { profile } = useRoutine();
   const profiles = useApp((state) => state.data.profiles);
+
+  const status = useNativeStatus((state) => state.status);
+
+  const addWidget = async () => {
+    const { asked } = await ClassEJaNative.addWidget();
+    if (!asked) showToast(t('widget.manual'));
+  };
 
   return (
     <Page title={t('nav.settings')}>
@@ -29,6 +39,14 @@ export default function Settings() {
       </Section>
       <Section title={t('reminders.title')}>
         <Row to="/reminders" icon="bell" label={t('settings.reminders')} />
+        {status && !status.hasWidget && (
+          <RowButton
+            icon="today"
+            label={t('widget.add')}
+            hint={t('widget.hint')}
+            onClick={() => void addWidget()}
+          />
+        )}
       </Section>
       <Section title={t('settings.look')}>
         <Chips

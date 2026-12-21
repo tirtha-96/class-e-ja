@@ -72,6 +72,26 @@
   }
 }
 
+/* Only things that arrive because of a tap move. */
+.sheet[open] {
+  animation: rise 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sheet::backdrop {
+  background: rgb(12 10 9 / 55%);
+}
+
+.toast {
+  animation: rise 200ms ease-out;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

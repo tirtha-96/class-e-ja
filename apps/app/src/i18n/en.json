@@ -91,12 +91,9 @@
   "today": {
     "now": "Now",
     "next": "Next class",
-    "today": "Today",
-    "tomorrow": "Tomorrow",
+    "today": "today",
+    "tomorrow": "tomorrow",
     "onDay": "{{day}}, {{date}}",
-    "startsIn": "Starts in",
-    "endsIn": "Ends in",
-    "minutesLeft": "{{time}} left",
     "then": "Then {{title}}, {{time}}",
     "schedule": "Today's routine",
     "break": "{{time}} break",
@@ -104,7 +101,12 @@
     "weekend": "It is the weekend. Take it easy!",
     "vacation": "On vacation. Classes and reminders are paused.",
     "emptyTitle": "Your routine is empty",
-    "emptyText": "Add your first class and you will see here what comes next."
+    "emptyText": "Add your first class and you will see here what comes next.",
+    "nextWhen": "Next class, {{when}}",
+    "thenLabel": "Then",
+    "notifyAt": "You will be notified at {{time}}",
+    "alarmAt": "Your alarm will ring at {{time}}",
+    "until": "Until {{time}}"
   },
   "week": {
     "pick": "Pick a day",
@@ -181,7 +183,7 @@
     "look": "Language and look",
     "numerals": "Bangla numerals (০–৯)",
     "theme": "Theme",
-    "reminders": "Reminders, alarms and vacation",
+    "reminders": "Notifications, alarms and vacation",
     "share": "Share this routine",
     "import": "Import a routine",
     "data": "Backup, restore and delete",
@@ -212,21 +214,24 @@
   },
   "notify": {
     "channel": {
-      "class": "Class reminders",
-      "firstClass": "First class alarm",
-      "exam": "Exam reminders"
+      "exam": "Exam reminders",
+      "classes": "Class notifications",
+      "alarm": "Class alarms"
     },
     "class": "{{title}} in {{time}}",
     "firstClass": "First class: {{title}} in {{time}}",
     "exam": "Exam tomorrow: {{title}}",
-    "room": "Room {{room}}"
+    "room": "Room {{room}}",
+    "start": "{{title}} has started",
+    "until": "until {{time}}",
+    "then": "then {{title}} at {{time}}"
   },
   "reminders": {
-    "title": "Reminders and vacation",
+    "title": "Notifications and vacation",
     "before": "How long before class?",
     "off": "Off",
-    "firstClass": "Alarm for the first class of the day",
-    "firstClassHint": "Rings with your alarm sound",
+    "firstClass": "Extra alarm before the first class of the day",
+    "firstClassHint": "For waking up or leaving home",
     "firstClassBefore": "How long before?",
     "webTitle": "Reminders need the Android app",
     "webText": "A browser cannot remind you while it is closed. You can still set your preferences here.",
@@ -234,19 +239,23 @@
     "blockedText": "Turn on notifications so we can remind you before class.",
     "allow": "Turn on",
     "exactTitle": "Reminders may come late",
-    "exactText": "To be on time we need the \"Alarms & reminders\" permission. Turn it on for Class-e Ja! on the next screen.",
     "openSettings": "Open settings",
     "bannerOff": "Turn on notifications to get reminders",
-    "bannerLate": "Reminders may be late. Fix it"
+    "bannerLate": "Reminders may be late. Fix it",
+    "start": "Notification when class starts",
+    "startHint": "Never an alarm",
+    "popupsOn": "Notifications are on",
+    "exactOn": "They arrive on time",
+    "silencedText": "Notifications are set to silent, so they do not pop up. Choose Alerting or Default."
   },
   "battery": {
-    "title": "Reminders not arriving?",
-    "text": "Some phones stop apps to save battery. Here is how to fix it:",
-    "general": "1. Tap the button below.\n2. Open Battery.\n3. Choose Unrestricted.",
-    "xiaomi": "1. Tap the button below.\n2. Turn on Autostart.\n3. Under Battery saver, choose No restrictions.",
-    "oppo": "1. Tap the button below.\n2. Open Battery usage.\n3. Turn on Allow background activity and Allow auto launch.",
-    "vivo": "1. Tap the button below.\n2. Under Battery, allow high background power usage.\n3. Under Permissions, turn on Autostart.",
-    "samsung": "1. Tap the button below.\n2. Open Battery and choose Unrestricted.\n3. If it is in the Sleeping apps list, remove it."
+    "title": "Keep your phone from stopping the app",
+    "general": "Open Battery and choose Unrestricted.",
+    "xiaomi": "Turn on Autostart for Class-e Ja!. For pop-ups, also turn on Floating notifications in the app’s Notifications settings.",
+    "oppo": "Turn on Auto launch for Class-e Ja!. For pop-ups, also turn on Banner in the app’s Notifications settings.",
+    "vivo": "Turn on Autostart for Class-e Ja!. For pop-ups, also turn on Floating notifications in the app’s Notifications settings.",
+    "samsung": "Open Battery and choose Unrestricted. If the app is in the Sleeping apps list, remove it.",
+    "on": "Your phone will not stop the app"
   },
   "vacation": {
     "label": "On vacation",
@@ -436,5 +445,26 @@
     "weekNow": "Which week is it now?",
     "week": "Week {{week}}",
     "unanswered": "Answer the question about weeks to save."
+  },
+  "alerts": {
+    "title": "Want a heads-up before class?",
+    "text": "We tell you before class, and again when it starts. For this, notifications have to be on.",
+    "style": "How should we tell you before class?",
+    "notify": "Notification",
+    "alarm": "Alarm",
+    "allow": "Turn on notifications",
+    "exactTitle": "One more step",
+    "exactText": "To be on time, Android needs the \"Alarms & reminders\" permission. Turn on the switch on the next screen, then come back.",
+    "ready": "All set! We will tell you before class.",
+    "testText": "Try it. Tap one, lock your phone, and it arrives after 10 seconds.",
+    "testTitle": "Notifications are working",
+    "testAlarmTitle": "The alarm is working",
+    "testBody": "This is how we tell you before class.",
+    "testSent": "It arrives in 10 seconds"
+  },
+  "widget": {
+    "add": "Add the home screen widget",
+    "hint": "The running class at a glance",
+    "manual": "Hold the home screen, then pick it under Widgets"
   }
 }

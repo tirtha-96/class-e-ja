@@ -15,8 +15,14 @@ object Scheduler {
 
     /** More than a busy day, and far below Android's limit of 500 alarms per app. */
     private const val WAKE_UPS = 24
+    private const val BACKUP_REQUEST = 100
     private const val WIDGET_REQUEST = 1000
     private const val OPEN_REQUEST = 1001
+    private const val TEST_REQUEST = 1002
+
+    /** The shortest window Android allows. */
+    private const val WINDOW_MILLIS = 10 * 60_000L
+    private const val TEST_DELAY = 10_000L
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -31,6 +37,9 @@ object Scheduler {
     @Synchronized
     fun save(context: Context, json: String?) {
         json?.let { Snapshot.parse(it) }
+        // The new schedule leaves out what is already due, so show that first. It matters when the
+        // app is opened before a delayed alarm went off.
+        refresh(context)
         prefs(context).edit().apply {
             if (json == null) remove(KEY_SNAPSHOT) else putString(KEY_SNAPSHOT, json)
             // Reminders from before the first snapshot were never meant to be shown.
@@ -57,8 +66,10 @@ object Scheduler {
         val wakeUps = snapshot?.wakeUps(now, WAKE_UPS).orEmpty()
         for (slot in 0 until WAKE_UPS) {
             val intent = alarmIntent(context, slot)
-            val wakeUp = wakeUps.getOrNull(slot)
-            if (wakeUp == null) alarms.cancel(intent) else set(context, alarms, wakeUp, intent)
+            val backup = alarmIntent(context, BACKUP_REQUEST + slot)
+            alarms.cancel(intent)
+            alarms.cancel(backup)
+            wakeUps.getOrNull(slot)?.let { set(context, alarms, it, intent, backup) }
         }
 
         val widgetIntent = alarmIntent(context, WIDGET_REQUEST)
@@ -72,6 +83,35 @@ object Scheduler {
         }
     }
 
+    /** Sends a sample through the same path as a real reminder, so it proves that path works. */
+    fun test(context: Context, reminder: Snapshot.Reminder) {
+        val at = now() + TEST_DELAY
+        if (!canBeExact(context)) {
+            // Android could hold it back for minutes, which would look like a failure.
+            Notifications.show(context, reminder)
+            return
+        }
+        val intent =
+            Intent(context, AlarmReceiver::class.java)
+                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+                .putExtra(AlarmReceiver.TEST_CHANNEL, reminder.channel)
+                .putExtra(AlarmReceiver.TEST_TITLE, reminder.title)
+                .putExtra(AlarmReceiver.TEST_BODY, reminder.body)
+        val pending =
+            PendingIntent.getBroadcast(
+                context,
+                TEST_REQUEST,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        if (reminder.isAlarm) {
+            alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, openApp(context)), pending)
+        } else {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+        }
+    }
+
     fun canBeExact(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
@@ -81,13 +121,18 @@ object Scheduler {
         alarms: AlarmManager,
         wakeUp: Pair<Long, Boolean>,
         intent: PendingIntent,
+        backup: PendingIntent,
     ) {
-        val (at, isFirstClass) = wakeUp
+        val (at, isAlarm) = wakeUp
         when {
-            !canBeExact(context) ->
-                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+            !canBeExact(context) -> {
+                // Without the permission: within ten minutes, which is still before most classes.
+                // A window does not work while the phone sleeps deeply; the backup does.
+                alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW_MILLIS, intent)
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, backup)
+            }
             // A real alarm: shown by the system clock and never delayed by battery saving.
-            isFirstClass ->
+            isAlarm ->
                 alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, openApp(context)), intent)
             else -> alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
         }
@@ -97,7 +142,8 @@ object Scheduler {
         PendingIntent.getBroadcast(
             context,
             request,
-            Intent(context, AlarmReceiver::class.java),
+            // In the foreground queue, a busy phone delivers it without delay.
+            Intent(context, AlarmReceiver::class.java).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 

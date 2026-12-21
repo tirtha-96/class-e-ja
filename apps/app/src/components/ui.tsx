@@ -11,7 +11,7 @@ const variants = {
 };
 
 const buttonClass = (variant: keyof typeof variants) =>
-  `inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 font-semibold transition-colors duration-200 disabled:opacity-50 ${variants[variant]}`;
+  `inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl px-5 font-semibold transition duration-150 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100 ${variants[variant]}`;
 
 type Variant = { variant?: keyof typeof variants };
 
@@ -33,10 +33,7 @@ export function LinkButton({
 
 export function Card({ className = '', ...props }: ComponentProps<'section'>) {
   return (
-    <section
-      className={`rounded-[20px] border border-line bg-card p-4 shadow-sm ${className}`}
-      {...props}
-    />
+    <section className={`rounded-[20px] border border-line bg-card p-4 ${className}`} {...props} />
   );
 }
 
@@ -68,7 +65,7 @@ export function Page({ title, back, action, children }: PageProps) {
     void (idx ? navigate(-1) : navigate(back ?? '/', { replace: true }));
   };
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28">
+    <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-32">
       <header className="flex min-h-12 items-center gap-1">
         {back !== undefined && (
           <button
@@ -80,7 +77,7 @@ export function Page({ title, back, action, children }: PageProps) {
             <Icon name="back" />
           </button>
         )}
-        <h1 className="min-w-0 flex-1 truncate text-2xl font-bold">{title}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-[1.75rem] leading-tight font-bold">{title}</h1>
         {action}
       </header>
       {children}

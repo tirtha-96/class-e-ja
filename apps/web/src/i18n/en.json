@@ -5,19 +5,18 @@
     "title": "Class-e Ja! — free class routine app",
     "description": "A free class routine app for students in Bangladesh. Scan your routine, get reminded before class, and use it without internet.",
     "headline": "Your next class, at a glance.",
-    "lead": "Take one photo of your routine. Class-e Ja! remembers which class, which room and how many minutes are left.",
+    "lead": "Take one photo of your routine. Class-e Ja! remembers which class, when and in which room, and tells you before it starts.",
     "useInBrowser": "Use in browser",
     "playStore": "Coming soon to Google Play",
     "free": "100% free · No ads · No account",
     "mock": {
       "label": "The Today screen of the app",
       "day": "Sunday",
-      "next": "Next class · Today",
+      "next": "Now",
       "title": "Physics",
       "time": "9:00 AM – 10:00",
       "room": "Room 402",
-      "starts": "Starts in",
-      "countdown": "29:56",
+      "then": "Then Mathematics, 10:30 AM",
       "rows": [
         {
           "title": "Physics",
@@ -60,11 +59,11 @@
       },
       {
         "title": "Reminders on time",
-        "text": "A notification before class and an alarm for the first one of the day. In the Android app."
+        "text": "A notification or alarm before class, and a notification when it starts. In the Android app."
       },
       {
-        "title": "Home screen widgets",
-        "text": "See your next class without opening the app. In the Android app."
+        "title": "Home screen widget",
+        "text": "See the running class without opening the app. In the Android app."
       },
       {
         "title": "Made in Bangla",

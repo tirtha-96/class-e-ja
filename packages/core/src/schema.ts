@@ -1,6 +1,7 @@
 import { isIsoDate, isTime } from './dates';
 import {
   CLASS_KINDS,
+  DEFAULT_SETTINGS,
   INSTITUTION_TYPES,
   type ClassSession,
   type Course,
@@ -58,6 +59,11 @@ export function list<T>(parse: Parser<T>): Parser<T[]> {
 
 function optional<T>(parse: Parser<T>): Parser<T | undefined> {
   return (value) => (value === undefined || value === null ? undefined : parse(value));
+}
+
+/** For fields added later: older files do not have them. */
+function withDefault<T>(parse: Parser<T>, fallback: T): Parser<T> {
+  return (value) => (value === undefined ? fallback : parse(value));
 }
 
 export function object<T extends object>(shape: {
@@ -150,6 +156,8 @@ export const parseSettings = object<Settings>({
   banglaNumerals: bool,
   theme: oneOf(['system', 'light', 'dark'] as const),
   reminderMinutesBefore: minutes,
+  reminderStyle: withDefault(oneOf(['notify', 'alarm'] as const), DEFAULT_SETTINGS.reminderStyle),
+  startNotification: withDefault(bool, DEFAULT_SETTINGS.startNotification),
   firstClassAlarm: object<Settings['firstClassAlarm']>({ enabled: bool, minutesBefore: minutes }),
   examEveReminder: bool,
   vacationUntil: optional(date),

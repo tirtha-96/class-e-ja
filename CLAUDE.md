@@ -110,7 +110,7 @@ Exported data carries `schemaVersion` and goes through a migration function.
 - Vacation mode pauses everything until the given date.
 - Battery-optimization helper with tips for Xiaomi, Oppo, Vivo, Realme, Samsung.
 - Check current Play policy before any full-screen intent; default to a high-priority alarm notification.
-- Glance widget, 2 sizes: next class (title, time, room, countdown) and today's list. Updates on snapshot change and at each class boundary.
+- Glance widget: the running class, or the next one (title, time, room, what follows). Updates on snapshot change and at each class boundary.
 - ML Kit offline OCR is v1.1: leave an interface for it.
 
 ## Design and UX
@@ -118,7 +118,7 @@ Exported data carries `schemaVersion` and goes through a migration function.
 - Fonts: Hind Siliguri or Noto Sans Bengali for Bangla, Inter for Latin; tabular numbers for times.
 - Soft neutral background, one confident accent (deep indigo `#4F46E5` or similar), 8-pt spacing, 16–20px card radius, subtle shadows, 150–250ms transitions, full dark mode, respects reduced motion.
 - 48px minimum tap targets, WCAG AA contrast, works at 360px wide, fast on low-end devices (code-split routes, no heavy libraries in the main bundle).
-- Screens: Onboarding (language → institution & section → "Scan routine / Enter manually / Import from CR"), Today (hero "Next Class" card with live countdown, then timeline with breaks as gaps), Week, Course list/editor, Add/Edit class (day chips + time wheels + recent courses), Scan + Review, Exams (v1.1), Share (QR + link + JSON), Settings, Privacy.
+- Screens: Onboarding (language → institution & section → "Scan routine / Enter manually / Import from CR"), Today (header with the running or next class, then timeline with breaks as gaps), Week, Course list/editor, Add/Edit class (day chips + time wheels + recent courses), Scan + Review, Exams (v1.1), Share (QR + link + JSON), Settings, Privacy.
 - Thoughtful empty states, skeleton loaders, undo snackbars instead of confirm dialogs where safe, helpful Bangla error messages (never raw codes).
 - Landing page: hero with app mockup, 3-step how it works, feature grid, "For CRs", privacy promise, FAQ, download button (Play Store placeholder) + "Use in browser", bn/en toggle. Lighthouse 95+.
 
@@ -142,7 +142,12 @@ Exported data carries `schemaVersion` and goes through a migration function.
 - **TypeScript 6.0**, not 7: `typescript-eslint` and `@astrojs/check` do not support 7 yet.
 - `packages/core` is consumed as TypeScript source (no build step); Vite, Astro and Wrangler compile it.
 - The native snapshot covers **28 days**, not 7: reminders stop when it runs out, so a week without opening the app must not silence them.
+- Per class: a notification **or** an alarm before it (`reminderStyle`), and only a notification when it starts (`startNotification`). No countdowns anywhere.
+- The app asks for notification permission right after the first class is added. Without it Android drops every reminder silently.
+- One widget: the running class, or the next one between classes. It replaces the two sizes in the brief.
+- Today takes the color of the class that matters now. Classes are shown on a rail with times on the left (`DayRail`).
 - Native alarms are only wake-ups. Each one shows everything that came due since the last check, so simultaneous, late or missed alarms lose nothing.
+- Without the exact-alarm permission, reminders use a ten-minute window plus a while-idle backup.
 - A reminder time of 0 minutes means "off".
 - Gemini is called through the Interactions API with `store: false`. It stores requests by default.
 - Scan quotas are stored in D1 as keyed hashes that change daily. Failed scans are refunded.

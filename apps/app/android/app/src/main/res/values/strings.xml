@@ -4,8 +4,10 @@
     <string name="title_activity_main" translatable="false">Class-e Ja!</string>
     <string name="package_name" translatable="false">com.classeja.app</string>
     <string name="custom_url_scheme" translatable="false">com.classeja.app</string>
-    <string name="widget_next">Next class</string>
-    <string name="widget_next_description">Your next class with a countdown</string>
-    <string name="widget_today">Today\'s classes</string>
-    <string name="widget_today_description">All of today\'s classes</string>
+    <string name="widget_next">Class now</string>
+    <string name="widget_next_description">The running class, or the one that comes next</string>
+    <string name="alarm_stop">Stop</string>
+    <string name="widget_preview_label">Now</string>
+    <string name="widget_preview_title">Physics</string>
+    <string name="widget_preview_time">9:00 AM – 10:00</string>
 </resources>

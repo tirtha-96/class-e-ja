@@ -9,7 +9,7 @@ import {
 } from '@class-e-ja/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { DayRail, RailClass } from '../components/DayRail';
 import { Icon } from '../components/Icon';
 import { Button, Card, IconLink, LinkButton, Page } from '../components/ui';
 import { apply, useRoutine } from '../data/store';
@@ -73,39 +73,31 @@ export default function Week() {
           </LinkButton>
         </Card>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <DayRail>
           {classes.map((session) => {
             const course = courses.find(({ id }) => id === session.courseId);
             const room = session.room ?? course?.room;
+            const alternating = thisWeek && session.weekType !== 'both';
             return (
-              <li key={session.id}>
-                <Link
-                  to={`/class/${session.id}`}
-                  className="flex min-h-16 items-center gap-3 rounded-[20px] border border-line bg-card p-3"
-                >
-                  <span
-                    aria-hidden
-                    className="w-1.5 self-stretch rounded-full"
-                    style={{ background: course?.color }}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold break-words">{course?.title}</span>
-                    <span className="block text-sm text-muted tabular-nums">
-                      {format.range(session.start, session.end)}
-                    </span>
-                    {room && <span className="block text-sm text-muted">{format.num(room)}</span>}
-                    {thisWeek && session.weekType !== 'both' && (
-                      <span className="block text-sm font-medium text-link">
-                        {t(session.weekType === thisWeek ? 'repeat.badgeThis' : 'repeat.badgeNext')}
-                      </span>
-                    )}
-                  </span>
-                  <Icon name="next" className="size-5 text-muted" />
-                </Link>
-              </li>
+              <RailClass
+                key={session.id}
+                title={course?.title ?? ''}
+                start={session.start}
+                end={session.end}
+                color={course?.color}
+                details={room ? [t('notify.room', { room: format.num(room) })] : []}
+                to={`/class/${session.id}`}
+                {...(alternating
+                  ? {
+                      note: t(
+                        session.weekType === thisWeek ? 'repeat.badgeThis' : 'repeat.badgeNext',
+                      ),
+                    }
+                  : {})}
+              />
             );
           })}
-        </ul>
+        </DayRail>
       )}
       {alternates && (
         <Card className="flex flex-col gap-3">

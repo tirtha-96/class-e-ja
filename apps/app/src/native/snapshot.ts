@@ -15,20 +15,30 @@ import type { Format } from '../lib/format';
  */
 export const SNAPSHOT_DAYS = 28;
 
+type Channel = 'classes' | 'alarm' | 'exam';
+
 /** The JSON read by `Snapshot.kt`. Times are local to `zone`; text is ready to show. */
 export interface Snapshot {
   zone: string;
-  channels: { class: string; firstClass: string; exam: string };
-  labels: Record<'next' | 'now' | 'today' | 'free' | 'empty', string>;
-  reminders: { kind: string; at: string; until: string; title: string; body: string }[];
+  channels: Record<Channel, string>;
+  labels: Record<'now' | 'next' | 'then' | 'empty', string>;
+  reminders: {
+    channel: Channel;
+    /** One class keeps one notification: "has started" replaces "in 10 minutes". */
+    group: string;
+    at: string;
+    until: string;
+    title: string;
+    body: string;
+  }[];
   classes: {
     start: string;
     end: string;
     title: string;
     time: string;
+    from: string;
     day: string;
     room: string;
-    color: string;
   }[];
 }
 
@@ -40,48 +50,68 @@ export function createSnapshot(
   format: Format,
 ): Snapshot {
   const schedule = buildSchedule(routine, settings, options, SNAPSHOT_DAYS);
-  const details = ({ start, room }: Pick<Occurrence, 'start' | 'room'>) =>
-    [format.time(start), room && t('notify.room', { room: format.num(room) })]
-      .filter(Boolean)
-      .join(' · ');
+  const roomText = (room: string | undefined) =>
+    room ? t('notify.room', { room: format.num(room) }) : '';
+  const join = (...parts: string[]) => parts.filter(Boolean).join(', ');
 
-  const describe = (reminder: Reminder) => {
+  const describe = (reminder: Reminder): Omit<Snapshot['reminders'][number], 'at'> => {
     if (reminder.kind === 'exam') {
       const { exam } = reminder;
       return {
+        channel: 'exam',
+        group: `exam-${exam.id}`,
         until: `${exam.date}T00:00`,
         title: t('notify.exam', { title: exam.title }),
-        body: exam.start
-          ? details({ start: exam.start, ...(exam.room ? { room: exam.room } : {}) })
-          : format.date(exam.date),
+        body: join(
+          exam.start ? format.time(exam.start) : format.date(exam.date),
+          roomText(exam.room),
+        ),
       };
     }
-    const { occurrence, kind, minutesBefore } = reminder;
-    const { title } = occurrence.course;
+    const { occurrence, kind } = reminder;
+    const { date, start, end, room, key, course }: Occurrence = occurrence;
+    if (kind === 'start') {
+      const { next } = reminder;
+      return {
+        channel: 'classes',
+        group: key,
+        until: `${date}T${end}`,
+        title: t('notify.start', { title: course.title }),
+        body: join(
+          roomText(room),
+          t('notify.until', { time: format.time(end) }),
+          next ? t('notify.then', { title: next.course.title, time: format.time(next.start) }) : '',
+        ),
+      };
+    }
+    const isAlarm = kind === 'firstClass' || settings.reminderStyle === 'alarm';
     return {
-      // A first-class alarm is useless once class starts; a reminder still helps latecomers.
-      until: `${occurrence.date}T${kind === 'firstClass' ? occurrence.start : occurrence.end}`,
-      title: t(`notify.${kind}`, { title, time: format.duration(minutesBefore) }),
-      body: details(occurrence),
+      channel: isAlarm ? 'alarm' : 'classes',
+      group: kind === 'firstClass' ? `first-${key}` : key,
+      // Once class has started, "in 10 minutes" is wrong.
+      until: `${date}T${start}`,
+      title: t(`notify.${kind}`, {
+        title: course.title,
+        time: format.duration(reminder.minutesBefore),
+      }),
+      body: join(format.time(start), roomText(room)),
     };
   };
 
   return {
     zone: schedule.zone,
     channels: {
-      class: t('notify.channel.class'),
-      firstClass: t('notify.channel.firstClass'),
+      classes: t('notify.channel.classes'),
+      alarm: t('notify.channel.alarm'),
       exam: t('notify.channel.exam'),
     },
     labels: {
-      next: t('today.next'),
       now: t('today.now'),
-      today: t('today.schedule'),
-      free: t('today.free'),
+      next: t('today.next'),
+      then: t('today.thenLabel'),
       empty: t('today.emptyTitle'),
     },
     reminders: schedule.reminders.map((reminder) => ({
-      kind: reminder.kind,
       at: `${reminder.date}T${reminder.time}`,
       ...describe(reminder),
     })),
@@ -91,9 +121,9 @@ export function createSnapshot(
         end: `${c.date}T${c.end}`,
         title: c.course.title,
         time: format.range(c.start, c.end),
+        from: format.time(c.start),
         day: t(`weekday.long.${day.weekday}`),
-        room: format.num(c.room ?? ''),
-        color: c.course.color,
+        room: roomText(c.room),
       })),
     ),
   };

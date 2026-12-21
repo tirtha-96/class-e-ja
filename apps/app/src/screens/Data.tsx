@@ -100,6 +100,7 @@ export default function Data() {
               onClick={() =>
                 void deleteAllData().then(() => {
                   useScans.setState({ jobs: [] });
+                  localStorage.clear();
                   void navigate('/welcome');
                 })
               }

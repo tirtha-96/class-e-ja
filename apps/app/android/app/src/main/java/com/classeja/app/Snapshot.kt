@@ -1,5 +1,6 @@
 package com.classeja.app
 
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -18,57 +19,69 @@ data class Snapshot(
     val labels: Map<String, String>,
 ) {
     data class Reminder(
-        val kind: String,
+        val channel: String,
+        /** Same for everything about one class, so a newer reminder replaces the older one. */
+        val group: String,
         val at: Long,
         /** After this moment the reminder is pointless and is dropped. */
         val until: Long,
         val title: String,
         val body: String,
-    )
+    ) {
+        val isAlarm
+            get() = channel == ALARM
+    }
 
     data class ClassItem(
         val start: Long,
         val end: Long,
         val title: String,
+        /** The whole time, like "9:00 AM – 10:00". */
         val time: String,
+        /** Only the start, like "9:00 AM". */
+        val from: String,
         val day: String,
         val room: String,
-        val color: String,
     )
 
     /** Reminders that came due after [since] and still matter. */
     fun due(since: Long, now: Long): List<Reminder> =
         reminders.filter { it.at in (since + 1)..now && it.until > now }
 
-    /** The next [count] moments at which reminders are due, each with its most important kind. */
+    /** The next [count] moments at which reminders are due, and whether one of them is an alarm. */
     fun wakeUps(now: Long, count: Int): List<Pair<Long, Boolean>> =
         reminders
             .filter { it.at > now }
             .groupBy { it.at }
             .toSortedMap()
-            .map { (at, group) -> at to group.any { it.kind == FIRST_CLASS } }
+            .map { (at, group) -> at to group.any { it.isAlarm } }
             .take(count)
 
-    /** The class to show now: the running one, or else the next one. */
-    fun nextClass(now: Long): ClassItem? = classes.firstOrNull { it.end > now }
+    fun runningClass(now: Long): ClassItem? = classes.firstOrNull { now in it.start until it.end }
 
-    fun classesToday(now: Long): List<ClassItem> {
-        val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-        val range = startOf(today)..<startOf(today.plusDays(1))
-        return classes.filter { it.start in range }
-    }
+    /** The first class that has not started yet. */
+    fun nextClass(now: Long): ClassItem? = classes.firstOrNull { it.start > now }
+
+    fun isToday(item: ClassItem, now: Long): Boolean = dayOf(item.start) == dayOf(now)
 
     /** When the widget content changes next: a class starts or ends, or the day is over. */
     fun nextBoundary(now: Long): Long {
-        val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
         val edges = classes.flatMap { listOf(it.start, it.end) }.filter { it > now }
-        return (edges + startOf(today.plusDays(1))).min()
+        val midnight = dayOf(now).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        return (edges + midnight).min()
     }
 
-    private fun startOf(day: LocalDate) = day.atStartOfDay(zone).toInstant().toEpochMilli()
+    private fun dayOf(millis: Long): LocalDate =
+        Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
 
     companion object {
-        const val FIRST_CLASS = "firstClass"
+        const val CLASSES = "classes"
+        const val ALARM = "alarm"
+
+        /** Names used up to version 1.0.2. Their schedule stays valid until the app is opened. */
+        private val OLD_CHANNELS = mapOf("class" to CLASSES, "firstClass" to ALARM)
+
+        private fun channelOf(name: String) = OLD_CHANNELS[name] ?: name
 
         fun parse(json: String, deviceZone: ZoneId = ZoneId.systemDefault()): Snapshot {
             val root = JSONObject(json)
@@ -79,11 +92,12 @@ data class Snapshot(
             }
             return Snapshot(
                 zone = zone,
-                channels = root.getJSONObject("channels").strings(),
+                channels = root.getJSONObject("channels").strings().mapKeys { channelOf(it.key) },
                 reminders =
                     root.getJSONArray("reminders").objects().map {
                         Reminder(
-                            kind = it.getString("kind"),
+                            channel = channelOf(it.optString("channel", it.optString("kind"))),
+                            group = it.optString("group", it.getString("at")),
                             at = millis(it.getString("at")),
                             until = millis(it.getString("until")),
                             title = it.getString("title"),
@@ -97,9 +111,9 @@ data class Snapshot(
                             end = millis(it.getString("end")),
                             title = it.getString("title"),
                             time = it.getString("time"),
+                            from = it.optString("from"),
                             day = it.getString("day"),
                             room = it.getString("room"),
-                            color = it.getString("color"),
                         )
                     }.sortedBy { it.start },
                 labels = root.getJSONObject("labels").strings(),

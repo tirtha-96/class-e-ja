@@ -157,6 +157,13 @@ describe('backup', () => {
     expect(parseBackup(createBackup(data, now))).toEqual(data);
   });
 
+  it('reads a backup from before start notifications existed', () => {
+    const file = JSON.parse(createBackup(data, now)) as { data: AppData };
+    const { reminderStyle: _style, startNotification: _start, ...old } = file.data.settings;
+    const text = JSON.stringify({ ...file, data: { ...file.data, settings: old } });
+    expect(parseBackup(text).settings).toEqual(data.settings);
+  });
+
   it('never contains an API key', () => {
     const settings = { ...data.settings, apiKey: 'secret-key' };
     expect(createBackup({ ...data, settings }, now)).not.toContain('secret-key');

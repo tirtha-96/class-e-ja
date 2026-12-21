@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Checks reminders and the widget on a running emulator by setting its clock a few seconds before
+# something should happen. usage: android-alerts.sh <output folder>, after android-smoke.sh.
+#
+# The app also recalculates whenever the clock changes, so the clock is never set past a reminder:
+# that would show it even if the alarm itself were broken.
+set -u
+OUT=$1 APP=com.classeja.app
+mkdir -p "$OUT"
+eval "$(sed -n '/^shot()/,/^see()/p' "$(dirname "$0")/android-smoke.sh")"
+result=0
+fail() { echo "FAILED: $1"; result=1; shot "failed-$(date +%s)"; }
+adb root > /dev/null; sleep 3; adb wait-for-device
+adb shell settings put global auto_time 0
+adb shell setprop persist.sys.timezone Asia/Dhaka
+# clock HHMM.SS sets Monday 2026-12-21, a normal class day
+clock() { adb shell "date 1221${1%.*}2026.${1#*.}" > /dev/null; sleep 1; }
+titles() { adb shell dumpsys notification --noredact | awk -v app="pkg=$APP" '/NotificationRecord\(/ { mine = index($0, app) } mine && /android.title=/'; }
+# expect <text> <what it proves> [tries of 2 seconds]
+expect() {
+  for _ in $(seq 1 "${3:-20}"); do titles | grep -q "$1" && { echo "ok: $2"; return; }; sleep 2; done
+  fail "$2"; titles
+}
+open_app() { adb shell am start -W -n $APP/.MainActivity > /dev/null; sleep 5; }
+
+# set_up <notification or alarm>: as a new user does it, ending on the home screen
+set_up() {
+  clock 0830.00; adb shell pm clear $APP > /dev/null; open_app
+  tap 'এগিয়ে যাও' && tap 'এগিয়ে যাও' && tap 'নিজে লিখব' && tap 'android.widget.EditText' || fail 'setup'
+  adb shell input text Physics; sleep 1; adb shell input keyevent ENTER; sleep 3
+  see 'ক্লাসের আগে জানিয়ে দেব' && echo 'ok: asks for permission by itself' || fail 'does not ask for permission'
+  tap "text=\"$1\""; shot "asks-$2"
+  tap 'নোটিফিকেশন চালু করো'; tap 'text="Allow"'
+  if see 'আর একটা ধাপ'; then
+    tap 'সেটিংস খোলো'; tap 'Allow setting alarms'; sleep 1; adb shell input keyevent BACK; sleep 3
+  fi
+  adb shell dumpsys package $APP | grep -q 'POST_NOTIFICATIONS: granted=true' || fail 'notification permission'
+  adb shell cmd appops get $APP SCHEDULE_EXACT_ALARM | grep -q allow || fail 'exact alarm permission'
+  see 'Physics' || fail 'back in the app'; shot "ready-$2"
+  adb shell input keyevent HOME; sleep 2
+}
+
+echo '== notification'
+set_up 'নোটিফিকেশন' notify
+clock 0849.52; expect '১০ মিনিট পরে Physics' 'notification 10 minutes before class'; shot popup-before
+clock 0859.52; expect 'Physics ক্লাস শুরু হয়েছে' 'notification when class starts'; shot popup-start
+titles | grep -q 'মিনিট পরে' && fail 'the older notification is still there'
+
+echo '== alarm, with the phone in deep sleep'
+set_up 'অ্যালার্ম' alarm
+adb shell input keyevent SLEEP; adb shell dumpsys battery unplug; adb shell dumpsys deviceidle force-idle
+clock 0849.52; expect '১০ মিনিট পরে Physics' 'alarm while the phone sleeps'
+adb shell dumpsys notification --noredact | grep -q "pkg=$APP.*channel=alarm" && echo 'ok: on the alarm channel' || fail 'alarm channel'
+adb shell dumpsys audio | grep -q 'usage=USAGE_ALARM.*state:started\|state:started.*usage=USAGE_ALARM' && echo 'ok: the alarm sound is playing' || echo 'note: could not confirm the sound'
+adb shell dumpsys deviceidle unforce > /dev/null; adb shell dumpsys battery reset
+adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 2; adb shell cmd statusbar expand-notifications; sleep 2; shot alarm
+tap 'বন্ধ করো' && { sleep 2; titles | grep -q 'মিনিট পরে' && fail 'stop button' || echo 'ok: the button stops the alarm'; }
+adb shell cmd statusbar collapse
+clock 0859.52; expect 'Physics ক্লাস শুরু হয়েছে' 'class start is announced'
+adb shell dumpsys notification --noredact | grep -q "pkg=$APP.*channel=classes" && echo 'ok: as a notification, not an alarm' || fail 'class start channel'
+
+echo '== restart, without opening the app'
+clock 0830.00; adb reboot; adb wait-for-device
+until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done; sleep 20
+adb shell dumpsys alarm | grep -q "RTC_WAKEUP.*$APP" && echo 'ok: reminders were set again' || fail 'reminders after a restart'
+adb root > /dev/null; sleep 3; adb wait-for-device; adb shell wm dismiss-keyguard
+clock 0849.52; expect '১০ মিনিট পরে Physics' 'reminder after a restart'
+
+echo '== without the exact alarm permission'
+adb shell cmd appops set $APP SCHEDULE_EXACT_ALARM deny; sleep 2
+clock 0830.00; open_app; adb shell input keyevent HOME; sleep 2
+clock 0849.52; expect '১০ মিনিট পরে Physics' 'still reminds before class' 240
+adb shell cmd appops set $APP SCHEDULE_EXACT_ALARM allow
+
+echo '== widget'
+clock 0905.00; open_app
+tap 'সেটিংস' && tap 'হোম স্ক্রিনে উইজেট বসাও'; sleep 3; shot widget-ask
+screen | grep -oE 'text="[^"]+"' | head -12
+tap 'dd to home screen' || tap 'utomatically' || fail 'add the widget'
+sleep 6; adb shell input keyevent HOME; sleep 2
+for _ in 1 2 3; do screen | grep -q 'এখন চলছে' && break; adb shell input swipe 280 300 40 300 200; sleep 3; done
+shot widget
+screen | grep -q 'এখন চলছে' && echo 'ok: the widget shows the running class' || fail 'widget content'
+
+adb logcat -d > "$OUT/logcat.txt"
+grep -q "Process: $APP" "$OUT/logcat.txt" && { grep -A6 "Process: $APP" "$OUT/logcat.txt" | head -20; fail 'the app crashed'; }
+exit $result
