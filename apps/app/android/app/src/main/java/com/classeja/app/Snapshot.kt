@@ -46,6 +46,7 @@ data class Snapshot(
         val from: String,
         val day: String,
         val room: String,
+        val teacher: String = "",
     )
 
     /**
@@ -126,6 +127,7 @@ data class Snapshot(
                             from = it.optString("from"),
                             day = it.getString("day"),
                             room = it.getString("room"),
+                            teacher = it.optString("teacher"),
                         )
                     }.sortedBy { it.start },
                 labels = root.getJSONObject("labels").strings(),

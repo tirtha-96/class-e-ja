@@ -144,9 +144,10 @@ Exported data carries `schemaVersion` and goes through a migration function.
 - The native snapshot covers **28 days**, not 7: reminders stop when it runs out, so a week without opening the app must not silence them.
 - Per class: a notification **or** an alarm before it (`reminderStyle`), and only a notification when it starts (`startNotification`). No countdowns anywhere.
 - The app asks for notification permission right after the first class is added. Without it Android drops every reminder silently.
-- One widget: the running class, or the next one between classes. It replaces the two sizes in the brief.
+- One widget: the running class, or the next one between classes, with subject, time, room and teacher on their own lines. It replaces the two sizes in the brief.
 - Today takes the color of the class that matters now. Classes are shown on a rail with times on the left (`DayRail`).
 - Updates come from GitHub releases inside the app (`Updater.kt`): the newest release's APK is downloaded, its SHA-256 checked against GitHub's, and handed to Android's installer. Android only accepts an update signed with the same key and keeps the app's data. A backup is also saved in Downloads/Class-e Ja first. This needs `REQUEST_INSTALL_PACKAGES`, which Google Play forbids: a Play build must remove it and the update screen.
+- iPhones get the web app (Add to Home Screen), as the release notes explain. An iOS app needs a Mac and a paid Apple developer account.
 - Every release is tested on Android 14 and 16 before publishing: installing over the previous release, the in-app update, reminders and the widget (`scripts/android-*.sh`).
 - Phones that stop apps in the background are caught at runtime: reminders that fire late or never are counted (`missed`), and the app then shows the phone maker's steps. Tests through the alarm report whether they arrived.
 - Native alarms are only wake-ups. Each one shows everything that came due since the last check, so simultaneous, late or missed alarms lose nothing.

@@ -5,7 +5,7 @@
 # The app also recalculates whenever the clock changes, so the clock is never set past a reminder:
 # that would show it even if the alarm itself were broken.
 set -u
-OUT=$1 APP=com.classeja.app
+OUT=$3 APP=com.classeja.app
 mkdir -p "$OUT"
 eval "$(sed -n '/^shot()/,/^see()/p' "$(dirname "$0")/android-smoke.sh")"
 result=0

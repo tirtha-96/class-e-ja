@@ -77,6 +77,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [34, 36]
+        suite: [alerts, upgrade]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -98,12 +99,11 @@ jobs:
           arch: x86_64
           script: |
             bash scripts/android-smoke.sh class-e-ja-*.apk out/smoke
-            bash scripts/android-alerts.sh out/alerts
-            bash scripts/android-upgrade.sh previous.apk class-e-ja-*.apk out/upgrade
+            bash scripts/android-${{ matrix.suite }}.sh previous.apk class-e-ja-*.apk out/${{ matrix.suite }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-${{ matrix.api }}
+          name: android-${{ matrix.api }}-${{ matrix.suite }}
           path: out
 
   publish:
@@ -116,7 +116,18 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: apk
-      - run: gh release create "$TAG" class-e-ja-*.apk --repo "$GITHUB_REPOSITORY" --title "Class-e Ja! ${TAG#v}" --generate-notes --latest --verify-tag
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Write the release notes
+        run: |
+          apk=$(ls class-e-ja-*.apk)
+          cert=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          sed -e "s|APK_NAME|$apk|" -e "s|APK_SHA256|$(sha256sum "$apk" | cut -d' ' -f1)|" \
+            -e "s|CERT_SHA256|$cert|" -e "s|APP_URL|$APP_URL|" .github/release/notes.md > notes.md
+        env:
+          APP_URL: ${{ vars.VITE_APP_ORIGIN }}
+      - run: gh release create "$TAG" class-e-ja-*.apk --repo "$GITHUB_REPOSITORY" --title "Class-e Ja! ${TAG#v}" --notes-file notes.md --latest --verify-tag
         env:
           TAG: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}

@@ -41,6 +41,7 @@ export interface Snapshot {
     from: string;
     day: string;
     room: string;
+    teacher: string;
   }[];
 }
 
@@ -128,6 +129,7 @@ export function createSnapshot(
         from: format.time(c.start),
         day: t(`weekday.long.${day.weekday}`),
         room: roomText(c.room),
+        teacher: c.course.teacher ?? '',
       })),
     ),
   };
