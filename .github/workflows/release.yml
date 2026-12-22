@@ -28,6 +28,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # Fewer downloads, and Maven Central limits how many a runner may make.
+          cache: gradle
 
       - name: Read the version from the tag
         run: |

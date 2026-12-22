@@ -13,7 +13,7 @@ tap() {
 import re, sys
 box = lambda node: list(map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node).groups()))
 nodes = re.findall(r"<node [^>]*>", sys.stdin.read())
-# The app's tab bar covers the bottom of the page. Something half behind it is not tappable.
+# The tab bar of the app covers the bottom of the page. A row half behind it cannot be tapped.
 bar = next((box(n)[1] for n in nodes if "মূল মেনু" in n), 10**6)
 for node in nodes:
     if sys.argv[1] in node:
