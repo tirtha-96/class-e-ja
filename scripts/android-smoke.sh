@@ -11,11 +11,16 @@ tap() {
   for _ in $(seq 1 30); do
     read -r x y < <(screen | python3 -c '
 import re, sys
-for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
+box = lambda node: list(map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node).groups()))
+nodes = re.findall(r"<node [^>]*>", sys.stdin.read())
+# The app's tab bar covers the bottom of the page. Something half behind it is not tappable.
+bar = next((box(n)[1] for n in nodes if "মূল মেনু" in n), 10**6)
+for node in nodes:
     if sys.argv[1] in node:
-        a, b, c, d = map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node).groups())
-        if c > a and d > b:
-            print((a + c) // 2, (b + d) // 2)
+        a, b, c, d = box(node)
+        x, y = (a + c) // 2, (b + d) // 2
+        if c > a and d > b and not (y >= bar and b < bar):
+            print(x, y)
             break' "$1") && [ -n "${x:-}" ] && { adb shell input tap "$x" "$y"; echo "tapped: $1"; sleep 2; return 0; }
     # It may be below the fold, as on a small screen: scroll down like a person would.
     read -r w h < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')

@@ -9,7 +9,7 @@ git tag v1.0.1
 git push origin v1.0.1
 ```
 
-Every version must be higher than the last, or Android refuses the update. The workflow uses these repository settings:
+Every version must be higher than the last, or Android refuses the update. The app finds the new release by itself (Settings → App update) and installs it over the old one, keeping all data. Never change the signing key: Android would refuse every update, and users would have to uninstall and lose their data. The workflow uses these repository settings:
 
 | Setting                                | Kind     | Meaning                                              |
 | -------------------------------------- | -------- | ---------------------------------------------------- |

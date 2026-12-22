@@ -40,13 +40,14 @@ The app is for school, college and university students. Choosing an age group un
 
 ## Permissions
 
-| Permission               | Why                                                                                                                                     |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `SCHEDULE_EXACT_ALARM`   | Class reminders the student sets must arrive at a precise time. The app explains this first, and works without it, only less punctually |
-| `POST_NOTIFICATIONS`     | Class and exam reminders                                                                                                                |
-| `RECEIVE_BOOT_COMPLETED` | Sets the reminders again after a restart                                                                                                |
-| `CAMERA`                 | Scans a QR code with a friend's routine. Pictures from the camera view are not stored or sent                                           |
-| `VIBRATE`, `INTERNET`    | Notifications; scanning routines                                                                                                        |
+| Permission                 | Why                                                                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SCHEDULE_EXACT_ALARM`     | Class reminders the student sets must arrive at a precise time. The app explains this first, and works without it, only less punctually          |
+| `POST_NOTIFICATIONS`       | Class and exam reminders                                                                                                                         |
+| `RECEIVE_BOOT_COMPLETED`   | Sets the reminders again after a restart                                                                                                         |
+| `CAMERA`                   | Scans a QR code with a friend's routine. Pictures from the camera view are not stored or sent                                                    |
+| `REQUEST_INSTALL_PACKAGES` | **Remove it for Google Play**, together with the update screen: Play does not allow apps to update themselves. It is only for the GitHub version |
+| `VIBRATE`, `INTERNET`      | Notifications; scanning routines                                                                                                                 |
 
 The app does not use `USE_EXACT_ALARM`, full-screen intents or a battery-optimization exemption, all of which need special approval.
 
