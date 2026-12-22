@@ -61,7 +61,10 @@ if see 'Allow from this source'; then
   tap 'ডাউনলোড করে আপডেট করো'
 fi
 sleep 5; shot 4-installer
-tap 'android:id/button1' || tap 'text="UPDATE"' || tap 'text="INSTALL"' || fail 'Android installer'
+# Android 14 does not always show this dialog to the screen reader: then the keyboard confirms it.
+tap 'android:id/button1' || tap 'text="UPDATE"' || {
+  adb shell input keyevent DPAD_RIGHT; adb shell input keyevent DPAD_RIGHT; adb shell input keyevent ENTER
+}
 for _ in $(seq 1 30); do [ "$(adb shell dumpsys package $APP | grep lastUpdateTime)" != "$before" ] && break; sleep 2; done
 [ "$(adb shell dumpsys package $APP | grep lastUpdateTime)" != "$before" ] && echo 'ok: Android installed the update' || fail 'installing the update'
 adb shell rm /data/data/$APP/files/update-source.txt
