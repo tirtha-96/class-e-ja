@@ -41,8 +41,9 @@ echo $! > "$OUT/server.pid"
 trap 'kill "$(cat "$OUT/server.pid")" 2> /dev/null' EXIT
 for _ in $(seq 1 10); do curl -sf http://127.0.0.1:8000/release.json > /dev/null && break; sleep 1; done
 curl -sf http://127.0.0.1:8000/release.json > /dev/null && echo 'ok: the test server answers' || fail 'test server'
-adb reverse tcp:8000 tcp:8000
+# Becoming root restarts adb, which forgets port forwarding, so root comes first.
 adb root > /dev/null; sleep 3; adb wait-for-device
+adb reverse tcp:8000 tcp:8000
 owner=$(adb shell stat -c %u /data/data/$APP)
 adb shell "mkdir -p /data/data/$APP/files && echo http://127.0.0.1:8000/release.json > /data/data/$APP/files/update-source.txt && chown -R $owner:$owner /data/data/$APP/files"
 before=$(adb shell dumpsys package $APP | grep lastUpdateTime)
