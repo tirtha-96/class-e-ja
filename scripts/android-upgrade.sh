@@ -35,7 +35,10 @@ echo "== the app's own update"
 digest=$(sha256sum "$NEW" | cut -d' ' -f1)
 mkdir -p "$OUT/serve"; cp "$NEW" "$OUT/serve/new.apk"
 printf '{"tag_name":"v99.99.100","body":"Test release","assets":[{"name":"new.apk","browser_download_url":"http://127.0.0.1:8000/new.apk","digest":"sha256:%s"}]}' "$digest" > "$OUT/serve/release.json"
-(cd "$OUT/serve" && python3 -m http.server 8000 > /dev/null 2>&1 &)
+python3 -m http.server 8000 --directory "$OUT/serve" < /dev/null > /dev/null 2>&1 &
+server=$!
+# A server left running keeps the test job from ever finishing.
+trap 'kill $server 2> /dev/null' EXIT
 adb reverse tcp:8000 tcp:8000
 adb root > /dev/null; sleep 3; adb wait-for-device
 owner=$(adb shell stat -c %u /data/data/$APP)

@@ -43,6 +43,9 @@ android {
                 storePassword keystore['storePassword']
                 keyAlias keystore['keyAlias']
                 keyPassword keystore['keyPassword']
+                // v3 also allows moving to a new key later without breaking updates.
+                enableV2Signing true
+                enableV3Signing true
             }
         }
     }
