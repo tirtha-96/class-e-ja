@@ -113,12 +113,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: apk
+      # Checkout first: it empties the folder, which would delete the downloaded APK.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
       - name: Write the release notes
         run: |
           apk=$(ls class-e-ja-*.apk)
