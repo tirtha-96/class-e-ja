@@ -63,10 +63,13 @@ fi
 sleep 5; shot 4-installer
 # Android 14 does not show this dialog to the screen reader. There, UPDATE is always in the same
 # place: the bottom right of a dialog in the middle of the screen.
-tap 'android:id/button1' || tap 'text="UPDATE"' || {
+# tap() would scroll while searching, and a touch outside the dialog cancels it, so no tap() here.
+if screen | grep -q 'android:id/button1'; then
+  tap 'android:id/button1'
+else
   read -r w h < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
   adb shell input tap $((w * 80 / 100)) $((h * 617 / 1000))
-}
+fi
 for _ in $(seq 1 30); do [ "$(adb shell dumpsys package $APP | grep lastUpdateTime)" != "$before" ] && break; sleep 2; done
 [ "$(adb shell dumpsys package $APP | grep lastUpdateTime)" != "$before" ] && echo 'ok: Android installed the update' || fail 'installing the update'
 adb shell rm /data/data/$APP/files/update-source.txt
