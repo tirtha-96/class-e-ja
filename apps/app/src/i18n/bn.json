@@ -247,16 +247,26 @@
     "startHint": "অ্যালার্ম বাজবে না",
     "popupsOn": "নোটিফিকেশন চালু আছে",
     "exactOn": "ঠিক সময়ে আসবে",
-    "silencedText": "নোটিফিকেশন চুপচাপ করা আছে, তাই পপআপ আসছে না। Alerting বা Default বেছে নাও।"
+    "silencedText": "নোটিফিকেশন চুপচাপ করা আছে, তাই পপআপ আসছে না। Alerting বা Default বেছে নাও।",
+    "missedBanner_one": "ফোন {{n}}টি রিমাইন্ডার আটকে দিয়েছে। ঠিক করো",
+    "missedBanner_other": "ফোন {{n}}টি রিমাইন্ডার আটকে দিয়েছে। ঠিক করো",
+    "missedTitle_one": "ফোন {{n}}টি রিমাইন্ডার আটকে দিয়েছে",
+    "missedTitle_other": "ফোন {{n}}টি রিমাইন্ডার আটকে দিয়েছে",
+    "testFailed": "পরীক্ষার নোটিফিকেশন আসেনি",
+    "missedText": "কিছু ফোন, বিশেষ করে চায়না ভার্সন, ব্যাকগ্রাউন্ডে অ্যাপ বন্ধ করে দেয়। নিচের ধাপটা করো, তারপর আবার পরীক্ষা করো।",
+    "missedFixed": "ঠিক করেছি"
   },
   "battery": {
     "title": "ফোন যেন অ্যাপ বন্ধ না করে",
     "general": "Battery খুলে Unrestricted বেছে নাও।",
-    "xiaomi": "Class-e Ja!-র জন্য Autostart চালু করো। পপআপের জন্য অ্যাপের Notifications-এ Floating notifications-ও চালু রাখো।",
+    "xiaomi": "Class-e Ja!-র জন্য Autostart চালু করো। তারপর অ্যাপের সেটিংসে Battery saver-এ No restrictions, আর Notifications-এ Floating notifications ও Lock screen notifications চালু করো।",
     "oppo": "Class-e Ja!-র জন্য Auto launch চালু করো। পপআপের জন্য অ্যাপের Notifications-এ Banner-ও চালু রাখো।",
     "vivo": "Class-e Ja!-র জন্য Autostart চালু করো। পপআপের জন্য অ্যাপের Notifications-এ Floating notifications-ও চালু রাখো।",
     "samsung": "Battery খুলে Unrestricted বেছে নাও। Sleeping apps তালিকায় থাকলে সরিয়ে দাও।",
-    "on": "ফোন অ্যাপ বন্ধ করবে না"
+    "on": "ফোন অ্যাপ বন্ধ করবে না",
+    "autostartOff": "Autostart বন্ধ আছে",
+    "huawei": "Class-e Ja!-র জন্য Launch-এ Manage automatically বন্ধ করো, তারপর Auto-launch, Secondary launch ও Run in background চালু করো।",
+    "transsion": "Phone Master-এ Auto-start Management খুলে Class-e Ja! চালু করো।"
   },
   "vacation": {
     "label": "ছুটি চলছে",
@@ -467,5 +477,17 @@
     "add": "হোম স্ক্রিনে উইজেট বসাও",
     "hint": "চলমান ক্লাস এক নজরে",
     "manual": "হোম স্ক্রিনে চেপে ধরো, তারপর Widgets থেকে বেছে নাও"
+  },
+  "update": {
+    "title": "অ্যাপ আপডেট",
+    "check": "নতুন আপডেট আছে কিনা দেখো",
+    "checking": "দেখা হচ্ছে…",
+    "current": "এখনকার ভার্সন {{version}}",
+    "available": "নতুন ভার্সন {{version}} এসেছে",
+    "install": "ডাউনলোড করে আপডেট করো",
+    "downloading": "ডাউনলোড হচ্ছে",
+    "safe": "আনইনস্টল করতে হবে না। তোমার রুটিন ও সেটিংস যেমন আছে তেমনই থাকবে, আর নিরাপত্তার জন্য একটা ব্যাকআপ Downloads/Class-e Ja ফোল্ডারে রাখা হবে।",
+    "none": "তুমি সর্বশেষ ভার্সন ব্যবহার করছ",
+    "error": "আপডেট দেখা যায়নি। ইন্টারনেট চালু আছে কিনা দেখে আবার চেষ্টা করো।"
   }
 }

@@ -12,6 +12,7 @@ class AlarmReceiver : BroadcastReceiver() {
             return
         }
         intent.getStringExtra(TEST_CHANNEL)?.let { channel ->
+            Scheduler.markTestShown(context)
             val now = System.currentTimeMillis()
             Notifications.show(
                 context,
@@ -48,7 +49,7 @@ class AlarmReceiver : BroadcastReceiver() {
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in ACTIONS) return
-        Scheduler.refresh(context)
+        Scheduler.refresh(context, countLate = false)
         val pending = goAsync()
         Widgets.refresh(context) { pending.finish() }
     }

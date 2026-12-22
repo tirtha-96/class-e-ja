@@ -14,7 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.1' }}
+      # Test builds get a high number, so they can be installed over any release.
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v99.99.99' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -69,7 +70,7 @@ jobs:
   android:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
@@ -81,6 +82,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: apk
+      - name: Download the previous release
+        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --output previous.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Allow hardware acceleration
         run: sudo chmod 666 /dev/kvm
       - name: Test the APK
@@ -92,6 +97,7 @@ jobs:
           script: |
             bash scripts/android-smoke.sh class-e-ja-*.apk out/smoke
             bash scripts/android-alerts.sh out/alerts
+            bash scripts/android-upgrade.sh previous.apk class-e-ja-*.apk out/upgrade
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -108,7 +114,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: apk
-      - run: gh release create "$TAG" class-e-ja-*.apk --repo "$GITHUB_REPOSITORY" --title "Class-e Ja! ${TAG#v}" --generate-notes --prerelease --verify-tag
+      - run: gh release create "$TAG" class-e-ja-*.apk --repo "$GITHUB_REPOSITORY" --title "Class-e Ja! ${TAG#v}" --generate-notes --latest --verify-tag
         env:
           TAG: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}

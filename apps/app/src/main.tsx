@@ -7,6 +7,7 @@ import { watchAppearance } from './lib/appearance';
 import { watchInstall } from './lib/install';
 import { startNativeApp } from './native/app';
 import { startNativeSync } from './native/sync';
+import { startUpdateChecks } from './native/update';
 import { startQueue } from './scan/queue';
 import './styles/index.css';
 
@@ -17,6 +18,7 @@ void load().then(() => {
   watchAppearance();
   startNativeSync();
   void startQueue();
+  startUpdateChecks();
 });
 startNativeApp();
 watchInstall();

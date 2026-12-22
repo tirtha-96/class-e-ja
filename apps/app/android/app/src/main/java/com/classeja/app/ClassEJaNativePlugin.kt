@@ -1,6 +1,8 @@
 package com.classeja.app
 
 import android.Manifest
+import android.app.AppOpsManager
+import android.os.Process
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -151,6 +153,92 @@ class ClassEJaNativePlugin : Plugin() {
         }
     }
 
+    @PluginMethod
+    fun clearMissed(call: PluginCall) {
+        Scheduler.clearMissed(context)
+        call.resolve(status())
+    }
+
+    /**
+     * Xiaomi's own autostart switch, which Android cannot see. Null when it cannot be read, as on
+     * every other phone.
+     */
+    private fun miuiAutostart(): Boolean? {
+        if (!Build.MANUFACTURER.lowercase().let { it == "xiaomi" || it == "redmi" || it == "poco" }) {
+            return null
+        }
+        return runCatching {
+                val ops = context.getSystemService(AppOpsManager::class.java)
+                val check =
+                    AppOpsManager::class
+                        .java
+                        .getMethod(
+                            "checkOpNoThrow",
+                            Int::class.javaPrimitiveType,
+                            Int::class.javaPrimitiveType,
+                            String::class.java,
+                        )
+                check.invoke(ops, MIUI_AUTOSTART, Process.myUid(), context.packageName) ==
+                    AppOpsManager.MODE_ALLOWED
+            }
+            .getOrNull()
+    }
+
+    @PluginMethod
+    fun checkUpdate(call: PluginCall) {
+        background(call) {
+            val release = Updater.latest(context)
+            val current = Updater.currentVersion(context)
+            JSObject()
+                .put("current", current)
+                .put("latest", release.version)
+                .put("available", Updater.isNewer(release.version, current))
+                .put("notes", release.notes)
+        }
+    }
+
+    /** Downloads the newest release, then opens Android's installer for it. */
+    @PluginMethod
+    fun installUpdate(call: PluginCall) {
+        if (!Updater.canInstall(context)) {
+            open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, packageUri()))
+            call.resolve(JSObject().put("needsPermission", true))
+            return
+        }
+        background(call) {
+            val release = Updater.latest(context)
+            val apk =
+                Updater.download(context, release) {
+                    notifyListeners("updateProgress", JSObject().put("percent", it))
+                }
+            Updater.install(context, apk)
+            JSObject().put("needsPermission", false)
+        }
+    }
+
+    @PluginMethod
+    fun saveToDownloads(call: PluginCall) {
+        val saved =
+            Updater.saveToDownloads(
+                context,
+                call.getString("name").orEmpty(),
+                call.getString("text").orEmpty(),
+            )
+        call.resolve(JSObject().put("saved", saved))
+    }
+
+    /** Runs network work off the main thread. Failures reach the app as a rejected promise. */
+    private fun background(call: PluginCall, work: () -> JSObject) {
+        Thread {
+                try {
+                    call.resolve(work())
+                } catch (error: Exception) {
+                    call.reject(error.message ?: "Update failed", error)
+                }
+            }
+            .start()
+    }
+
     /** Asks the home screen to add the widget. */
     @PluginMethod
     fun addWidget(call: PluginCall) {
@@ -188,6 +276,9 @@ class ClassEJaNativePlugin : Plugin() {
                     .isNotEmpty(),
             )
             .put("manufacturer", Build.MANUFACTURER.lowercase())
+            .put("missed", Scheduler.missed(context))
+            .put("testShownAt", Scheduler.testShownAt(context))
+            .put("autostart", miuiAutostart())
 
     private fun packageUri() = Uri.fromParts("package", context.packageName, null)
 
@@ -202,6 +293,9 @@ class ClassEJaNativePlugin : Plugin() {
     }
 
     private companion object {
+        /** MIUI's private operation number for its autostart switch. */
+        const val MIUI_AUTOSTART = 10008
+
         /** Phones that keep apps from starting in the background until the user allows it here. */
         val AUTOSTART_SCREENS =
             listOf(
@@ -219,6 +313,16 @@ class ClassEJaNativePlugin : Plugin() {
                     "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
                 "com.transsion.phonemaster" to
                     "com.cyin.himgr.autostart.AutoStartActivity",
+                "com.hihonor.systemmanager" to
+                    "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+                "com.huawei.systemmanager" to
+                    "com.huawei.systemmanager.optimize.process.ProtectActivity",
+                "com.oneplus.security" to
+                    "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity",
+                "com.meizu.safe" to "com.meizu.safe.permission.SmartBGActivity",
+                "com.asus.mobilemanager" to "com.asus.mobilemanager.autostart.AutoStartActivity",
+                "com.samsung.android.lool" to
+                    "com.samsung.android.sm.battery.ui.BatteryActivity",
             )
     }
 }

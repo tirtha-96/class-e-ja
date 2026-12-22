@@ -29,6 +29,7 @@ const Data = lazy(() => import('./screens/Data'));
 const Scan = lazy(() => import('./screens/Scan'));
 const Review = lazy(() => import('./screens/Review'));
 const Privacy = lazy(() => import('./screens/Privacy'));
+const Update = lazy(() => import('./screens/Update'));
 
 /** New screens start at the top. Going back keeps the browser's own position. */
 function ScrollToTop() {
@@ -84,6 +85,7 @@ export function App() {
             <Route path="/reminders" element={<Reminders />} />
             <Route path="/share" element={<Share />} />
             <Route path="/data" element={<Data />} />
+            <Route path="/update" element={<Update />} />
             {canScan && <Route path="/scan" element={<Scan />} />}
             {canScan && <Route path="/scan/:id" element={<Review />} />}
           </Route>

@@ -7,6 +7,12 @@ export interface NativeStatus {
   /** The user made a channel silent, which also stops pop-ups. */
   silenced: boolean;
   hasWidget: boolean;
+  /** Reminders that came late or never since the user last looked. */
+  missed: number;
+  /** When the last test notification went out through the alarm, in epoch milliseconds. */
+  testShownAt: number;
+  /** Xiaomi's autostart switch; null on other phones or when it cannot be read. */
+  autostart: boolean | null;
   /** Lowercase, like "xiaomi". */
   manufacturer: string;
 }
@@ -25,9 +31,19 @@ export interface ClassEJaNativePlugin {
   setWindowColors(options: { top: string; bottom: string }): Promise<void>;
   /** `asked` is false when the home screen cannot add widgets for apps. */
   addWidget(): Promise<{ asked: boolean }>;
+  clearMissed(): Promise<NativeStatus>;
+  checkUpdate(): Promise<{ current: string; latest: string; available: boolean; notes: string }>;
+  /** Downloads the newest release and opens Android's installer. */
+  installUpdate(): Promise<{ needsPermission: boolean }>;
+  /** False on Android 9 and older. */
+  saveToDownloads(options: { name: string; text: string }): Promise<{ saved: boolean }>;
   addListener(
     event: 'statusChanged',
     listener: (status: NativeStatus) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    event: 'updateProgress',
+    listener: (progress: { percent: number }) => void,
   ): Promise<PluginListenerHandle>;
 }
 

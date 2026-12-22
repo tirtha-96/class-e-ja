@@ -247,16 +247,26 @@
     "startHint": "Never an alarm",
     "popupsOn": "Notifications are on",
     "exactOn": "They arrive on time",
-    "silencedText": "Notifications are set to silent, so they do not pop up. Choose Alerting or Default."
+    "silencedText": "Notifications are set to silent, so they do not pop up. Choose Alerting or Default.",
+    "missedBanner_one": "Your phone held back {{n}} reminder. Fix it",
+    "missedBanner_other": "Your phone held back {{n}} reminders. Fix it",
+    "missedTitle_one": "Your phone held back {{n}} reminder",
+    "missedTitle_other": "Your phone held back {{n}} reminders",
+    "testFailed": "The test notification did not arrive",
+    "missedText": "Some phones, especially Chinese versions, stop apps in the background. Do the step below, then test again.",
+    "missedFixed": "I fixed it"
   },
   "battery": {
     "title": "Keep your phone from stopping the app",
     "general": "Open Battery and choose Unrestricted.",
-    "xiaomi": "Turn on Autostart for Class-e Ja!. For pop-ups, also turn on Floating notifications in the app’s Notifications settings.",
+    "xiaomi": "Turn on Autostart for Class-e Ja!. Then, in the app settings, choose No restrictions under Battery saver, and turn on Floating and Lock screen notifications.",
     "oppo": "Turn on Auto launch for Class-e Ja!. For pop-ups, also turn on Banner in the app’s Notifications settings.",
     "vivo": "Turn on Autostart for Class-e Ja!. For pop-ups, also turn on Floating notifications in the app’s Notifications settings.",
     "samsung": "Open Battery and choose Unrestricted. If the app is in the Sleeping apps list, remove it.",
-    "on": "Your phone will not stop the app"
+    "on": "Your phone will not stop the app",
+    "autostartOff": "Autostart is off",
+    "huawei": "For Class-e Ja!, turn off Manage automatically under Launch, then turn on Auto-launch, Secondary launch and Run in background.",
+    "transsion": "In Phone Master, open Auto-start Management and turn on Class-e Ja!."
   },
   "vacation": {
     "label": "On vacation",
@@ -467,5 +477,17 @@
     "add": "Add the home screen widget",
     "hint": "The running class at a glance",
     "manual": "Hold the home screen, then pick it under Widgets"
+  },
+  "update": {
+    "title": "App update",
+    "check": "Check for updates",
+    "checking": "Checking…",
+    "current": "You have version {{version}}",
+    "available": "Version {{version}} is available",
+    "install": "Download and update",
+    "downloading": "Downloading",
+    "safe": "No need to uninstall. Your routine and settings stay as they are, and a backup is also saved in Downloads/Class-e Ja.",
+    "none": "You have the latest version",
+    "error": "Could not check for updates. Make sure you are online and try again."
   }
 }

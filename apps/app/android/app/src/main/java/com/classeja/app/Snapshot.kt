@@ -55,6 +55,10 @@ data class Snapshot(
     fun due(since: Long, now: Long, headStart: Long = 0): List<Reminder> =
         reminders.filter { it.timeWith(headStart) in (since + 1)..now && it.until > now }
 
+    /** How many reminders came due in this period more than [tolerance] before [now]. */
+    fun late(since: Long, now: Long, tolerance: Long): Int =
+        reminders.count { it.timeWith(0) in (since + 1)..(now - tolerance) }
+
     /** The next [count] moments at which reminders are due, and whether one of them is an alarm. */
     fun wakeUps(now: Long, count: Int, headStart: Long = 0): List<Pair<Long, Boolean>> =
         reminders

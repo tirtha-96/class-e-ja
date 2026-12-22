@@ -19,6 +19,7 @@ import { useFormat } from '../lib/format';
 import { dismissInstall, install, useInstall } from '../lib/install';
 import { useEngineOptions } from '../lib/time';
 import { useNativeStatus } from '../native/sync';
+import { useUpdate } from '../native/update';
 import { canScan } from '../scan/api';
 
 /** When the phone will speak up for a class, or undefined when it will not. */
@@ -144,11 +145,46 @@ function Timeline({ items, now }: { items: TimelineItem[]; now: Date }) {
   );
 }
 
+function UpdateCard() {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const update = useUpdate();
+  if (update.step !== 'available') return null;
+  return (
+    <Link
+      to="/update"
+      className="flex min-h-14 items-center gap-3 rounded-2xl bg-tint px-4 py-2 font-medium text-link"
+    >
+      <Icon name="download" />
+      <span className="flex-1">
+        {t('update.available', { version: format.num(update.latest) })}
+      </span>
+      <Icon name="next" className="size-5" />
+    </Link>
+  );
+}
+
 /** A gentle nudge while Android would block or delay reminders. */
 function ReminderBanner() {
   const { t } = useTranslation();
+  const format = useFormat();
   const status = useNativeStatus((state) => state.status);
-  if (!status || (status.notifications && status.exactAlarms && !status.silenced)) return null;
+  if (!status) return null;
+  if (status.missed > 0) {
+    return (
+      <Link
+        to="/reminders"
+        className="flex min-h-14 items-center gap-3 rounded-2xl bg-red-tint px-4 py-2 font-medium text-red"
+      >
+        <Icon name="alert" />
+        <span className="flex-1">
+          {t('reminders.missedBanner', { n: format.num(status.missed), count: status.missed })}
+        </span>
+        <Icon name="next" className="size-5" />
+      </Link>
+    );
+  }
+  if (status.notifications && status.exactAlarms && !status.silenced) return null;
   return (
     <Link
       to="/reminders"
@@ -230,6 +266,7 @@ export function Today() {
         profileName={routine.profile.name}
       />
       <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-6 pb-32">
+        <UpdateCard />
         <ReminderBanner />
         <h2 className="px-1 text-xl font-bold">{t('today.schedule')}</h2>
         {view.timeline.length > 0 ? (

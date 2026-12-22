@@ -24,6 +24,10 @@ export async function pretendAndroid(page: Page, manufacturer = 'google') {
           'sendTest',
           'addWidget',
           'setWindowColors',
+          'clearMissed',
+          'checkUpdate',
+          'installUpdate',
+          'saveToDownloads',
         ]),
         { name: 'addListener' },
         { name: 'removeListener' },
@@ -49,10 +53,14 @@ export async function pretendAndroid(page: Page, manufacturer = 'google') {
         batteryUnrestricted: false,
         silenced: false,
         hasWidget: false,
+        missed: 0,
+        testShownAt: 0,
+        autostart: null as boolean | null,
         manufacturer: maker,
       };
       const calls: Call[] = [];
       Object.assign(window, {
+        nativeStatus: status,
         nativeCalls: calls,
         Capacitor: { PluginHeaders: list },
         androidBridge: {
@@ -61,9 +69,12 @@ export async function pretendAndroid(page: Page, manufacturer = 'google') {
             calls.push(call);
             // Pretends the user agrees each time.
             if (call.methodName === 'requestNotifications') status.notifications = true;
-            const data = /getStatus|requestNotifications/.test(call.methodName)
+            if (call.methodName === 'clearMissed') status.missed = 0;
+            const data = /getStatus|requestNotifications|clearMissed/.test(call.methodName)
               ? { ...status }
-              : { asked: true };
+              : call.methodName === 'checkUpdate'
+                ? { current: '1.1.0', latest: '1.2.0', available: true, notes: 'Faster reminders' }
+                : { asked: true, needsPermission: false, saved: true };
             if (call.methodName === 'addListener') return;
             setTimeout(() =>
               (

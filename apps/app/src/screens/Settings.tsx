@@ -4,7 +4,7 @@ import { Row, RowButton, Section } from '../components/rows';
 import { Chips, Page, Switch } from '../components/ui';
 import { apply, useApp, useRoutine, useSettings } from '../data/store';
 import { showToast } from '../lib/toast';
-import { ClassEJaNative } from '../native/plugin';
+import { ClassEJaNative, isNative } from '../native/plugin';
 import { useNativeStatus } from '../native/sync';
 import { canScan } from '../scan/api';
 
@@ -72,6 +72,11 @@ export default function Settings() {
           onToggle={(theme) => void apply({ settings: { theme } })}
         />
       </Section>
+      {isNative && (
+        <Section title={t('update.title')}>
+          <Row to="/update" icon="download" label={t('update.check')} />
+        </Section>
+      )}
       <Section title={t('data.title')}>
         <Row to="/data" icon="settings" label={t('settings.data')} />
         <Row to="/privacy" icon="user" label={t('privacy.title')} />

@@ -12,6 +12,11 @@ object Scheduler {
     private const val PREFS = "schedule"
     private const val KEY_SNAPSHOT = "snapshot"
     private const val KEY_CHECKED = "checkedAt"
+    private const val KEY_MISSED = "missed"
+    private const val KEY_TEST_SHOWN = "testShownAt"
+
+    /** Later than this, a reminder was held back by the phone. */
+    private const val LATE_MILLIS = 3 * 60_000L
 
     /** More than a busy day, and far below Android's limit of 500 alarms per app. */
     private const val WAKE_UPS = 24
@@ -49,17 +54,27 @@ object Scheduler {
         refresh(context)
     }
 
-    /** Shows what is due and sets the next alarms. Safe to call at any time, any number of times. */
+    /**
+     * Shows what is due and sets the next alarms. Safe to call at any time, any number of times.
+     * [countLate] is off after a restart or clock change: then a late reminder is not the app's fault.
+     */
     @Synchronized
-    fun refresh(context: Context) {
+    fun refresh(context: Context, countLate: Boolean = true) {
         val now = now()
         val snapshot = load(context)
         if (snapshot != null) {
             // A clock moved backwards must not silence everything until it catches up.
             val since = prefs(context).getLong(KEY_CHECKED, now).coerceAtMost(now)
             Notifications.createChannels(context, snapshot.channels)
-            snapshot.due(since, now, headStart(context)).forEach {
+            val headStart = headStart(context)
+            snapshot.due(since, now, headStart).forEach {
                 Notifications.show(context, it, snapshot.labels["stop"])
+            }
+            // Phones that stop apps in the background make alarms come late or not at all. Counting
+            // that is the only way to notice it on phones we cannot test.
+            val late = snapshot.late(since, now, headStart + LATE_MILLIS)
+            if (countLate && late > 0) {
+                prefs(context).edit().putInt(KEY_MISSED, missed(context) + late).commit()
             }
         }
         prefs(context).edit().putLong(KEY_CHECKED, now).commit()
@@ -84,6 +99,17 @@ object Scheduler {
             else alarms.set(AlarmManager.RTC, at, widgetIntent)
         }
     }
+
+    /** Reminders since the last time the user looked that came late or never. */
+    fun missed(context: Context) = prefs(context).getInt(KEY_MISSED, 0)
+
+    fun clearMissed(context: Context) = prefs(context).edit().remove(KEY_MISSED).commit()
+
+    /** When a test notification last went out through the alarm, or 0. */
+    fun testShownAt(context: Context) = prefs(context).getLong(KEY_TEST_SHOWN, 0)
+
+    fun markTestShown(context: Context) =
+        prefs(context).edit().putLong(KEY_TEST_SHOWN, now()).commit()
 
     /** Half the window, so a reminder comes at most five minutes early or late. */
     private fun headStart(context: Context) = if (canBeExact(context)) 0 else WINDOW_MILLIS / 2

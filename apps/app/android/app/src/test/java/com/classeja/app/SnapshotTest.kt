@@ -83,6 +83,24 @@ class SnapshotTest {
         assertEquals(0, early.due(at("2026-12-20T07:00"), at("2026-12-20T07:55")).size)
     }
 
+    /** A phone that stopped the app shows reminders late, when the app opens again. */
+    @Test
+    fun countsRemindersThatCameLate() {
+        val since = at("2026-12-20T07:00")
+        val three = 3 * 60_000L
+        assertEquals(0, snapshot.late(since, at("2026-12-20T08:02"), three))
+        assertEquals(1, snapshot.late(since, at("2026-12-20T08:03"), three))
+        assertEquals(4, snapshot.late(since, at("2026-12-21T12:00"), three))
+    }
+
+    @Test
+    fun comparesVersions() {
+        assertTrue(Updater.isNewer("1.10.0", "1.9.2"))
+        assertTrue(Updater.isNewer("2.0", "1.99.99"))
+        assertFalse(Updater.isNewer("1.1.0", "1.1.0"))
+        assertFalse(Updater.isNewer("1.0.9", "1.1.0"))
+    }
+
     @Test
     fun findsTheRunningAndTheNextClass() {
         assertNull(snapshot.runningClass(at("2026-12-20T08:59")))

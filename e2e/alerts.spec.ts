@@ -57,3 +57,34 @@ test('the web version never asks', async ({ page }) => {
   await expect(page.getByTestId('hero')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('shows when the phone held back reminders, and offers the fix', async ({ page }) => {
+  await pretendAndroid(page, 'xiaomi');
+  await page.addInitScript(() => {
+    Object.assign((window as unknown as { nativeStatus: object }).nativeStatus, {
+      notifications: true,
+      exactAlarms: true,
+      missed: 2,
+      autostart: false,
+    });
+  });
+  await setUp(page, 'Enter it myself');
+  await addClass(page, 'Physics');
+  await page.getByRole('link', { name: 'Your phone held back 2 reminders. Fix it' }).click();
+  await expect(page.getByText('Autostart is off')).toBeVisible();
+  await page.getByRole('button', { name: 'I fixed it' }).click();
+  await expect(page.getByText('Your phone held back')).toBeHidden();
+});
+
+test('a new version can be installed from inside the app, after a backup', async ({ page }) => {
+  await pretendAndroid(page);
+  await setUp(page, 'Enter it myself');
+  await addClass(page, 'Physics');
+  await page.goto('/update');
+  await expect(page.getByText('Version 1.2.0 is available')).toBeVisible();
+  await expect(page.getByText('Faster reminders')).toBeVisible();
+  await page.getByRole('button', { name: 'Download and update' }).click();
+  await expect.poll(() => nativeCalls(page, 'installUpdate')).toHaveLength(1);
+  const [backup] = (await nativeCalls(page, 'saveToDownloads')) as { text: string }[];
+  expect(backup?.text).toContain('Physics');
+});

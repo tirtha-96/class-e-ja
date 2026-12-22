@@ -1,4 +1,5 @@
 import { addDays, dateInZone, zoneOf } from '@class-e-ja/core';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/Icon';
 import { Button, Card, Chips, Field, Page, Switch } from '../components/ui';
@@ -14,8 +15,13 @@ const BRANDS: [RegExp, string][] = [
   [/xiaomi|redmi|poco/, 'xiaomi'],
   [/oppo|realme|oneplus/, 'oppo'],
   [/vivo|iqoo/, 'vivo'],
+  [/huawei|honor/, 'huawei'],
+  [/infinix|tecno|itel/, 'transsion'],
   [/samsung/, 'samsung'],
 ];
+
+/** How long a test notification may take before we call it blocked. */
+const TEST_WAIT = 25_000;
 
 type StepState = 'done' | 'needed' | 'optional';
 
@@ -62,6 +68,7 @@ function Step({ state, title, text, action, onAction }: StepProps) {
 function Setup() {
   const { t } = useTranslation();
   const status = useNativeStatus((state) => state.status);
+  const [testFailed, setTestFailed] = useState(false);
   if (!isNative) {
     return (
       <section className="rounded-[20px] bg-amber-tint p-4 text-amber">
@@ -74,13 +81,24 @@ function Setup() {
   const brand = BRANDS.find(([pattern]) => pattern.test(status.manufacturer))?.[1];
   const popups = status.notifications && !status.silenced;
   const test = async (alarm: boolean) => {
+    const sentAt = Date.now();
+    setTestFailed(false);
     await ClassEJaNative.sendTest({
       alarm,
       title: t(alarm ? 'alerts.testAlarmTitle' : 'alerts.testTitle'),
       body: t('alerts.testBody'),
     });
     showToast(t('alerts.testSent'));
+    // When the exact path is allowed, the test goes through the alarm, so its arrival is measurable.
+    if (!status.exactAlarms) return;
+    setTimeout(() => {
+      void ClassEJaNative.getStatus().then((now) => {
+        setNativeStatus(now);
+        setTestFailed(now.testShownAt < sentAt);
+      });
+    }, TEST_WAIT);
   };
+  const blocked = status.missed > 0 || testFailed;
   return (
     <Card className="px-4 py-0">
       <ul className="divide-y divide-line">
@@ -102,9 +120,42 @@ function Setup() {
           action={t('reminders.openSettings')}
           onAction={() => void ClassEJaNative.openExactAlarmSettings()}
         />
+        {blocked && (
+          <li className="flex flex-col gap-3 py-4">
+            <h2 className="flex items-center gap-2 font-bold text-red">
+              <Icon name="alert" />
+              {t(testFailed ? 'reminders.testFailed' : 'reminders.missedTitle', {
+                n: status.missed,
+                count: status.missed,
+              })}
+            </h2>
+            <p className="text-muted">{t('reminders.missedText')}</p>
+            {status.missed > 0 && (
+              <Button
+                variant="secondary"
+                className="self-start"
+                onClick={() => void ClassEJaNative.clearMissed().then(setNativeStatus)}
+              >
+                {t('reminders.missedFixed')}
+              </Button>
+            )}
+          </li>
+        )}
         <Step
-          state={status.batteryUnrestricted ? 'done' : 'optional'}
-          title={t(status.batteryUnrestricted ? 'battery.on' : 'battery.title')}
+          state={
+            status.autostart === false || blocked
+              ? 'needed'
+              : status.batteryUnrestricted || status.autostart
+                ? 'done'
+                : 'optional'
+          }
+          title={t(
+            status.autostart === false
+              ? 'battery.autostartOff'
+              : status.batteryUnrestricted
+                ? 'battery.on'
+                : 'battery.title',
+          )}
           text={t(`battery.${brand ?? 'general'}`)}
           action={t('reminders.openSettings')}
           onAction={() => void ClassEJaNative.openBackgroundSettings()}
