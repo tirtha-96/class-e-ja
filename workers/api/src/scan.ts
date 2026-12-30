@@ -6,8 +6,10 @@ import {
   parseTime,
   resolveDittos,
   resolvePeriods,
+  subjectKey,
   validate,
   validateExams,
+  weekdayOf,
   type DraftEntry,
   type DraftExam,
   type PeriodTime,
@@ -49,14 +51,16 @@ function reader(raw: Json) {
     return value && (parseTime(value) ?? value);
   };
   const date = text('date');
-  return { text, integer, time, date: date && isIsoDate(date) ? date : undefined };
+  // The app writes "Room" in front itself.
+  const room = text('room')?.replace(/^(?:room|rm|রুম|কক্ষ)(?:\s*(?:no|নং|নম্বর))?[\s.:#-]+/i, '');
+  return { text, integer, time, room, date: date && isIsoDate(date) ? date : undefined };
 }
 
 const known = <T extends object>(row: { [K in keyof T]: T[K] | undefined }): T =>
   Object.fromEntries(Object.entries(row).filter(([, value]) => value !== undefined)) as T;
 
 function readExam(raw: Json, index: number): DraftExam {
-  const { text, time, date } = reader(raw);
+  const { text, time, room, date } = reader(raw);
   return known<DraftExam>({
     id: text('id') ?? `x${index + 1}`,
     kind: EXAM_KINDS.find((value) => value === raw.kind),
@@ -65,7 +69,7 @@ function readExam(raw: Json, index: number): DraftExam {
     date,
     start: parseTime(time('start') ?? ''),
     end: parseTime(time('end') ?? ''),
-    room: text('room'),
+    room: room || undefined,
     section: text('section'),
     group: text('group'),
     shift: text('shift'),
@@ -73,7 +77,7 @@ function readExam(raw: Json, index: number): DraftExam {
 }
 
 function readEntry(raw: Json, index: number): DraftEntry {
-  const { text, integer, time, date } = reader(raw);
+  const { text, integer, time, room, date } = reader(raw);
   return known<DraftEntry>({
     id: text('id') ?? `e${index + 1}`,
     weekday: integer('weekday', 0, 6) as Weekday | undefined,
@@ -84,7 +88,7 @@ function readEntry(raw: Json, index: number): DraftEntry {
     title: text('title'),
     code: text('code'),
     teacher: text('teacher'),
-    room: text('room'),
+    room: room || undefined,
     section: text('section'),
     group: text('group'),
     shift: text('shift'),
@@ -103,6 +107,17 @@ function withUniqueIds<T extends { id: string }>(rows: T[]): T[] {
   });
 }
 
+/** A model sometimes returns an exam as a weekly class too. A real class has an end of its own. */
+const isExamAgain = (entry: DraftEntry, exams: DraftExam[]) =>
+  exams.some(
+    ({ title, date, start, end }) =>
+      subjectKey(title ?? '') === subjectKey(entry.title ?? '') &&
+      date !== undefined &&
+      weekdayOf(date) === entry.weekday &&
+      start === entry.start &&
+      end === entry.end,
+  );
+
 interface Reading {
   entries: DraftEntry[];
   exams: DraftExam[];
@@ -120,10 +135,13 @@ function readAnswer(value: unknown): Reading {
     return start && end && Number.isInteger(period) ? [{ period, start, end }] : [];
   });
   const rows = withUniqueIds(list('entries').slice(0, MAX_ENTRIES).map(readEntry));
+  const exams = withUniqueIds(list('exams').slice(0, MAX_ENTRIES).map(readExam));
   const confidence = Number(answer.confidence);
   return {
-    entries: resolvePeriods(resolveDittos(rows), periodLegend),
-    exams: withUniqueIds(list('exams').slice(0, MAX_ENTRIES).map(readExam)),
+    entries: resolvePeriods(resolveDittos(rows), periodLegend).filter(
+      (entry) => !isExamAgain(entry, exams),
+    ),
+    exams,
     periodLegend,
     confidence: confidence >= 0 && confidence <= 1 ? confidence : 0,
   };

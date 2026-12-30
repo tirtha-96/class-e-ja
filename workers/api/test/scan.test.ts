@@ -112,10 +112,11 @@ async function stats(): Promise<Record<string, number>> {
   return Object.fromEntries(results.map((row) => [row.name, row.count]));
 }
 
+const realTimeout = globalThis.setTimeout;
+
 beforeEach(async () => {
   calls = [];
   // Retries wait in production, not in tests.
-  const realTimeout = globalThis.setTimeout;
   vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, ms = 0) =>
     realTimeout(run, ms < 10_000 ? 0 : ms)) as typeof setTimeout);
   await reset();
@@ -270,19 +271,72 @@ describe('second reading', () => {
   });
 });
 
+describe('an exam that is returned as a class too', () => {
+  it('stays an exam only, but a class at the same time is kept', async () => {
+    const exam = { id: 'x1', kind: 'classTest', title: 'physics', date: '2026-12-20' };
+    const again = { ...good, id: 'e2', end: null };
+    mockFetch(answer([good, again], { exams: [{ ...exam, start: '09:00' }] }));
+    const { body } = await post({ fields: { exams: '1' } });
+    expect(body.sessions).toMatchObject([{ id: 'e1' }]);
+    expect(body.exams).toMatchObject([{ id: 'x1' }]);
+  });
+});
+
+describe('rooms', () => {
+  it.each([
+    ['Room 402', '402'],
+    ['রুম নং ৪০২', '৪০২'],
+    ['Room: A-12', 'A-12'],
+    ['Lab 3', 'Lab 3'],
+    ['Roomi Hall', 'Roomi Hall'],
+  ])('leaves out the word the app adds itself: %s', async (room, expected) => {
+    mockFetch(answer([{ ...good, room }]));
+    expect((await post()).body.sessions).toMatchObject([{ room: expected }]);
+  });
+});
+
 describe('when Gemini has trouble', () => {
   const models = () => calls.map((call) => call.body.model);
 
-  it('retries, then uses the fallback model', async () => {
+  it('uses the fallback model, then tries both again', async () => {
     mockFetch(503, 503, answer());
     expect((await post()).status).toBe(200);
-    expect(models()).toEqual(['gemini-3.8-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+    expect(models()).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']);
   });
 
   it('goes straight to the fallback model on 429', async () => {
     mockFetch(429, answer());
     await post();
     expect(models()).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+  });
+
+  it('does not ask a model without quota again', async () => {
+    mockFetch(429, 503, answer());
+    await post();
+    expect(models()).toEqual([
+      'gemini-3.8-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-3.5-flash-lite',
+    ]);
+  });
+
+  it('asks the fallback model while the first one is still thinking, and stops the loser', async () => {
+    let first: AbortSignal | null | undefined;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const body = JSON.parse(String(init?.body)) as Call['body'];
+      calls.push({ url: String(input), headers: new Headers(init?.headers), body });
+      if (calls.length > 1) return Promise.resolve(Response.json(answer()));
+      first = init?.signal;
+      return new Promise((_resolve, reject) =>
+        first?.addEventListener('abort', () => reject(new Error('stopped'))),
+      );
+    });
+    // Only the wait for the slow model: skip it.
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void) =>
+      realTimeout(run, 0)) as typeof setTimeout);
+    expect((await post()).status).toBe(200);
+    expect(models()).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+    expect(first?.aborted).toBe(true);
   });
 
   it('retries an answer that was cut off', async () => {

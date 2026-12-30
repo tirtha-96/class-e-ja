@@ -38,7 +38,7 @@ export const RESPONSE_SCHEMA = {
           title: text('Subject or course name as printed'),
           code: text('Course code, such as CSE 301'),
           teacher: text('Teacher name or initials'),
-          room: text('Room, lab or building'),
+          room: text('Room, lab or building, without the word "room" or "রুম"'),
           section: text('Section, only if the routine covers several'),
           group: text('Lab or student group exactly as printed, such as B1 or B1/B2'),
           shift: text('Shift, only if the routine covers several'),
@@ -61,7 +61,7 @@ export const RESPONSE_SCHEMA = {
           date: text('YYYY-MM-DD'),
           start: text('HH:mm, 24-hour'),
           end: text('HH:mm, 24-hour'),
-          room: text('Room, hall or building'),
+          room: text('Room, hall or building, without the word "room" or "রুম"'),
           section: text('Section, only if the routine covers several'),
           group: text('Student group, only if the routine covers several'),
           shift: text('Shift, only if the routine covers several'),
@@ -112,7 +112,7 @@ Rules:
 - If typed text gives a length ("1 ghonta") or says that classes follow each other, work out the end time. Otherwise leave an unknown end null.
 - Exam types: CT or class test = classTest, quiz = quiz, mid or half-yearly = midterm, final, annual or semester final = final, lab exam or practical = practical, viva = viva, assignment or report deadline = assignment, anything else = other.
 - Exam dates are often written day first: 05/01 is 5 January. If the year is missing, choose the one that puts the date closest to today. "Tomorrow", "kal" and "next Sunday" count from today.
-- An exam routine has no weekly classes: leave "entries" empty. A class routine has no exams: leave "exams" empty.`;
+- An exam routine has no weekly classes: leave "entries" empty. A class routine has no exams: leave "exams" empty. Never put the same thing in both.`;
 
 const INSTITUTIONS: Partial<Record<InstitutionType, string>> = {
   school:

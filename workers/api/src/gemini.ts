@@ -4,6 +4,11 @@ import { RESPONSE_SCHEMA, SYSTEM_PROMPT } from './prompt';
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const TIMEOUT_MS = 60_000;
 const TRIES_PER_MODEL = 2;
+/** After this long without an answer, the next model is asked as well. Pictures take longer. */
+const PATIENCE_MS = { text: 10_000, images: 25_000 };
+
+const sleep = (ms: number) =>
+  new Promise<undefined>((done) => setTimeout(() => done(undefined), ms));
 
 export interface Image {
   mimeType: string;
@@ -46,8 +51,9 @@ export interface Answer {
 }
 
 /**
- * Asks the main model, then the fallback model, each with retries. Errors never include the
- * request, so neither the key nor the images can reach a log.
+ * Asks the main model and the fallback model in turn. A slow one keeps running while the next is
+ * asked, and the first good answer wins: when Google is busy, waiting for one model takes minutes.
+ * Errors never include the request, so neither the key nor the images can reach a log.
  */
 export async function askGemini(
   env: Env,
@@ -65,44 +71,63 @@ export async function askGemini(
       data: toBase64(image.bytes),
     })),
   ];
+  const settled = new AbortController();
+  /** Models that are still thinking, or have no quota left. */
+  const skip = new Set<string>();
+  let keyRejected = false;
 
-  let wait = 500;
-  for (const model of [env.GEMINI_MODEL, env.GEMINI_FALLBACK_MODEL]) {
-    for (let attempt = 0; attempt < TRIES_PER_MODEL; attempt++) {
-      if (attempt > 0) {
-        await new Promise((resolve) => setTimeout(resolve, wait * (1 + Math.random())));
-        wait *= 2;
-      }
-      const response = await fetch(ENDPOINT, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({
-          model,
-          system_instruction: SYSTEM_PROMPT,
-          input,
-          response_format: {
-            type: 'text',
-            mime_type: 'application/json',
-            schema: RESPONSE_SCHEMA,
-          },
-          generation_config: { thinking_level: 'low' },
-          // Google keeps requests for days unless this is off.
-          store: false,
-        }),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      }).catch(() => undefined);
+  const ask = async (model: string): Promise<Answer> => {
+    skip.add(model);
+    const response = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        model,
+        system_instruction: SYSTEM_PROMPT,
+        input,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: RESPONSE_SCHEMA,
+        },
+        generation_config: { thinking_level: 'low' },
+        // Google keeps requests for days unless this is off.
+        store: false,
+      }),
+      signal: AbortSignal.any([settled.signal, AbortSignal.timeout(TIMEOUT_MS)]),
+    }).catch(() => undefined);
+    if (response?.ok) {
+      const value = readAnswer(await response.json<Interaction>().catch(() => ({})));
+      if (value !== undefined) return { value, model };
+    } else if (response) {
+      await response.body?.cancel();
+      if (userKey && [400, 401, 403].includes(response.status)) keyRejected = true;
+    }
+    // Another model may have quota left, but asking this one again will not help.
+    if (!response || response.ok || response.status >= 500) skip.delete(model);
+    throw new Error('No answer');
+  };
 
-      if (response?.ok) {
-        const value = readAnswer(await response.json<Interaction>().catch(() => ({})));
-        if (value !== undefined) return { value, model };
-      } else if (response) {
-        await response.body?.cancel();
-        const { status } = response;
-        if (userKey && [400, 401, 403].includes(status)) throw new ApiError('invalid_key');
-        // Another model may have quota left, but asking this one again will not help.
-        if (status < 500) break;
+  const models = [env.GEMINI_MODEL, env.GEMINI_FALLBACK_MODEL];
+  const patience = images.length > 0 ? PATIENCE_MS.images : PATIENCE_MS.text;
+  const running: Promise<Answer>[] = [];
+  // Undefined once every request so far has failed.
+  const firstAnswer = () => Promise.any(running).catch(() => undefined);
+
+  for (let round = 0; round < TRIES_PER_MODEL; round++) {
+    if (round > 0) await sleep(1000 * (1 + Math.random()));
+    for (const model of models) {
+      if (skip.has(model)) continue;
+      running.push(ask(model));
+      const answer = await Promise.race([firstAnswer(), sleep(patience)]);
+      if (keyRejected) throw new ApiError('invalid_key');
+      if (answer) {
+        settled.abort();
+        return answer;
       }
     }
   }
+  const last = await firstAnswer();
+  if (last) return last;
   throw new ApiError('ai_busy');
 }
