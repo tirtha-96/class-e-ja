@@ -1,3 +1,4 @@
+import type { Routine } from '@class-e-ja/core';
 import { create } from 'zustand';
 import { activeProfile, routineOf, useApp } from '../data/store';
 import i18n from '../i18n';
@@ -14,7 +15,9 @@ export const useNativeStatus = create<{ status: NativeStatus | undefined }>(() =
 export const setNativeStatus = (status: NativeStatus) => useNativeStatus.setState({ status });
 
 async function pushSnapshot(): Promise<void> {
-  const { data } = useApp.getState();
+  const { data, failed } = useApp.getState();
+  // Data that could not be read is not an empty routine: the reminders Android has are still right.
+  if (failed) return;
   const profile = activeProfile(data);
   if (!profile) {
     await ClassEJaNative.setSnapshot({});
@@ -23,7 +26,9 @@ async function pushSnapshot(): Promise<void> {
   const { settings } = data;
   const t = i18n.getFixedT(settings.language);
   const snapshot = createSnapshot(
-    routineOf(data, profile),
+    [profile, ...data.profiles.filter((other) => other !== profile)].map((p) =>
+      routineOf(data, p),
+    ) as [Routine, ...Routine[]],
     settings,
     { now: new Date(), deviceZone: deviceZone(), vacationUntil: settings.vacationUntil },
     t,
@@ -36,22 +41,20 @@ async function pushSnapshot(): Promise<void> {
 export function startNativeSync(): void {
   if (!isNative) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const push = () => {
+    clearTimeout(timer);
+    pushSnapshot().catch((error: unknown) => console.error('Schedule sync failed', error));
+  };
   const sync = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      pushSnapshot().catch((error: unknown) => console.error('Schedule sync failed', error));
-    }, 300);
+    timer = setTimeout(push, 300);
   };
   sync();
   useApp.subscribe(sync);
   document.addEventListener('visibilitychange', () => {
     // Leaving the app may suspend the timer, so a pending change is written right away.
-    if (document.visibilityState === 'hidden') {
-      clearTimeout(timer);
-      void pushSnapshot();
-    } else {
-      sync();
-    }
+    if (document.visibilityState === 'hidden') push();
+    else sync();
   });
   void ClassEJaNative.getStatus().then(setNativeStatus);
   void ClassEJaNative.addListener('statusChanged', setNativeStatus);

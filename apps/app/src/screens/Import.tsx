@@ -13,6 +13,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { Icon } from '../components/Icon';
 import { RowButton, RowFile } from '../components/rows';
 import { Button, Card, Field, Page, Skeleton } from '../components/ui';
+import { profileName } from '../data/profiles';
 import { activeProfile, apply, newId, removeProfileChanges, useApp } from '../data/store';
 import { useFormat } from '../lib/format';
 import { showToast } from '../lib/toast';
@@ -46,7 +47,7 @@ function Preview({ routine, onCancel }: { routine: SharedRoutine; onCancel: () =
   return (
     <>
       <Card>
-        <h2 className="text-lg font-bold break-words">{profile.name}</h2>
+        <h2 className="text-lg font-bold break-words">{profileName(t, profile)}</h2>
         <p className="text-muted">
           {[profile.institutionName, profile.section, profile.group, profile.shift]
             .filter(Boolean)
@@ -89,7 +90,7 @@ function Preview({ routine, onCancel }: { routine: SharedRoutine; onCancel: () =
         </Button>
         {mine && (
           <Button variant="secondary" className="py-2" onClick={() => void save(true)}>
-            {t('import.replace', { name: mine.name })}
+            {t('import.replace', { name: profileName(t, mine) })}
           </Button>
         )}
         <Button variant="ghost" onClick={onCancel}>

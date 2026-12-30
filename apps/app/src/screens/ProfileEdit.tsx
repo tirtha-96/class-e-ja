@@ -1,17 +1,19 @@
-import { INSTITUTION_TYPES, weekOrder } from '@class-e-ja/core';
+import { INSTITUTION_TYPES, weekOrder, type Profile } from '@class-e-ja/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
-import { Button, Chips, Field, Page } from '../components/ui';
-import { toForm, toProfile } from '../data/profiles';
-import { apply, useRoutine } from '../data/store';
+import { Navigate, useNavigate, useParams } from 'react-router';
+import { Icon } from '../components/Icon';
+import { Button, Card, Chips, Field, Page, Switch } from '../components/ui';
+import { profileName, toForm, toProfile } from '../data/profiles';
+import { activeProfile, apply, getData, removeProfileChanges, useApp } from '../data/store';
 import { showToast } from '../lib/toast';
 
-export default function ProfileEdit() {
+function Form({ profile }: { profile: Profile }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { profile } = useRoutine();
-  const [form, setForm] = useState(() => toForm(profile));
+  const isOnly = useApp((state) => state.data.profiles.length === 1);
+  const [form, setForm] = useState(() => ({ ...toForm(profile), name: profileName(t, profile) }));
+  const [reminds, setReminds] = useState(!profile.remindersOff);
   const [week, setWeek] = useState(() => ({
     weekStartsOn: profile.weekStartsOn,
     weekendDays: profile.weekendDays,
@@ -20,13 +22,27 @@ export default function ProfileEdit() {
   const set = (changes: Partial<typeof form>) => setForm((old) => ({ ...old, ...changes }));
 
   const save = async () => {
-    const next = { ...toProfile(form, t('profile.defaultName'), profile), ...week };
+    const { remindersOff: _old, ...edited } = toProfile(form, t('profile.defaultName'), profile);
+    const next: Profile = { ...edited, ...week, ...(reminds ? {} : { remindersOff: true }) };
     showToast(t('profile.saved'), await apply({ put: { profiles: [next] } }));
     void navigate(-1);
   };
 
+  const remove = async () => {
+    const data = getData();
+    const next = data.profiles.find(({ id }) => id !== profile.id);
+    const undo = await apply({
+      remove: removeProfileChanges(profile.id, true),
+      ...(activeProfile(data)?.id === profile.id
+        ? { settings: { activeProfileId: next?.id } }
+        : {}),
+    });
+    showToast(t('routines.deleted'), undo);
+    void navigate('/routines', { replace: true });
+  };
+
   return (
-    <Page title={t('profile.edit')} back="/settings">
+    <Page title={t('profile.edit')} back="/routines">
       <form
         className="flex flex-col gap-5"
         onSubmit={(event) => {
@@ -91,8 +107,30 @@ export default function ProfileEdit() {
           selected={[week.timezone]}
           onToggle={(timezone) => setWeek({ ...week, timezone })}
         />
-        <Button type="submit">{t('common.save')}</Button>
+        <Card>
+          <Switch
+            label={t('routines.reminders')}
+            hint={t('routines.remindersHint')}
+            checked={reminds}
+            onChange={setReminds}
+          />
+        </Card>
+        <div className="flex flex-col gap-2">
+          <Button type="submit">{t('common.save')}</Button>
+          {!isOnly && (
+            <Button variant="danger" onClick={() => void remove()}>
+              <Icon name="trash" />
+              {t('routines.delete')}
+            </Button>
+          )}
+        </div>
       </form>
     </Page>
   );
+}
+
+export default function ProfileEdit() {
+  const { id } = useParams();
+  const profile = useApp((state) => state.data.profiles.find((row) => row.id === id));
+  return profile ? <Form key={id} profile={profile} /> : <Navigate to="/routines" replace />;
 }

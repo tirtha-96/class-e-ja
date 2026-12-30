@@ -107,6 +107,24 @@ export function Field({
   );
 }
 
+export function TextArea({
+  label,
+  hint,
+  ...props
+}: ComponentProps<'textarea'> & { label: string; hint?: string }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-sm font-semibold">{label}</span>
+      <textarea
+        rows={8}
+        className="w-full rounded-2xl border border-line bg-card px-4 py-3 text-base"
+        {...props}
+      />
+      {hint && <span className="text-sm text-muted">{hint}</span>}
+    </label>
+  );
+}
+
 interface ChipsProps<T> {
   label: string;
   options: readonly { value: T; label: string }[];

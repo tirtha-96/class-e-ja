@@ -7,6 +7,7 @@ import { Icon, type IconName } from './Icon';
 const tabs: { to: string; icon: IconName; key: string }[] = [
   { to: '/', icon: 'today', key: 'today' },
   { to: '/week', icon: 'week', key: 'week' },
+  { to: '/exams', icon: 'exam', key: 'exams' },
   { to: '/courses', icon: 'courses', key: 'courses' },
   { to: '/settings', icon: 'settings', key: 'settings' },
 ];
@@ -57,7 +58,7 @@ export function Shell() {
               end={to === '/'}
               className="group flex min-h-18 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium text-muted transition-colors duration-200 aria-[current=page]:font-semibold aria-[current=page]:text-link"
             >
-              <span className="grid h-8 w-16 place-items-center rounded-full transition-colors duration-200 group-aria-[current=page]:bg-tint">
+              <span className="grid h-8 w-14 place-items-center rounded-full transition-colors duration-200 group-aria-[current=page]:bg-tint">
                 <Icon name={icon} />
               </span>
               {t(`nav.${key}`)}

@@ -1,4 +1,4 @@
-import type { ClassSession, Course, Exam, Override, Profile } from '@class-e-ja/core';
+import type { ClassSession, Course, Exam, Override, Profile, Settings } from '@class-e-ja/core';
 import { Dexie, type EntityTable } from 'dexie';
 import type { ScanJob } from '../scan/queue';
 
@@ -28,6 +28,18 @@ export class AppDb extends Dexie {
       meta: 'key',
       scans: 'id',
     });
+    // Before this version only the routine on the screen gave reminders. The others stay silent
+    // until the student turns them on, so an update never makes a friend's routine ring.
+    this.version(2)
+      .stores({})
+      .upgrade(async (tx) => {
+        const settings = (await tx.table<MetaRow>('meta').get('settings'))?.value as
+          Settings | undefined;
+        const profiles = tx.table<Profile>('profiles');
+        const [first] = await profiles.toArray();
+        const active = (await profiles.get(settings?.activeProfileId ?? '')) ?? first;
+        await profiles.filter(({ id }) => id !== active?.id).modify({ remindersOff: true });
+      });
   }
 }
 

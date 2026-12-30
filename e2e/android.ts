@@ -21,6 +21,7 @@ export async function pretendAndroid(page: Page, manufacturer = 'google') {
           'openChannelSettings',
           'openBackgroundSettings',
           'openAppSettings',
+          'requestUnrestricted',
           'sendTest',
           'addWidget',
           'setWindowColors',
@@ -59,6 +60,7 @@ export async function pretendAndroid(page: Page, manufacturer = 'google') {
         manufacturer: maker,
       };
       const calls: Call[] = [];
+      const notes = '## নতুন যা আছে\n- দ্রুত\n## What is new\n- Faster reminders\n## For GitHub';
       Object.assign(window, {
         nativeStatus: status,
         nativeCalls: calls,
@@ -73,9 +75,28 @@ export async function pretendAndroid(page: Page, manufacturer = 'google') {
             const data = /getStatus|requestNotifications|clearMissed/.test(call.methodName)
               ? { ...status }
               : call.methodName === 'checkUpdate'
-                ? { current: '1.1.0', latest: '1.2.0', available: true, notes: 'Faster reminders' }
+                ? { current: '1.1.0', latest: '1.2.0', available: true, notes }
                 : { asked: true, needsPermission: false, saved: true };
             if (call.methodName === 'addListener') return;
+            if (call.methodName === 'requestUnrestricted') {
+              // Android asks on its own screen. The app hears the answer when it is back in front.
+              status.batteryUnrestricted = true;
+              const listener = calls.find(
+                ({ methodName, options }) =>
+                  methodName === 'addListener' &&
+                  (options as { eventName: string }).eventName === 'statusChanged',
+              );
+              setTimeout(() =>
+                (
+                  window as unknown as { Capacitor: { fromNative: (r: object) => void } }
+                ).Capacitor.fromNative({
+                  ...listener,
+                  success: true,
+                  save: true,
+                  data: { ...status },
+                }),
+              );
+            }
             setTimeout(() =>
               (
                 window as unknown as { Capacitor: { fromNative: (r: object) => void } }

@@ -28,7 +28,8 @@
     "today": "Today",
     "week": "Week",
     "courses": "Courses",
-    "settings": "Settings"
+    "settings": "Settings",
+    "exams": "Exams"
   },
   "weekday": {
     "long": {
@@ -68,9 +69,8 @@
     "hour": "Hour",
     "minute": "Minute",
     "half": "AM or PM",
-    "am": "AM",
-    "pm": "PM",
-    "none": "Set the time"
+    "none": "Set the time",
+    "clear": "Remove the time"
   },
   "kind": {
     "lecture": "Class",
@@ -110,7 +110,10 @@
   },
   "week": {
     "pick": "Pick a day",
-    "empty": "No classes on this day."
+    "empty": "No classes on this day.",
+    "view": "View",
+    "day": "By day",
+    "week": "Whole week"
   },
   "class": {
     "add": "Add class",
@@ -131,7 +134,8 @@
     "saveAndAdd": "Save and add another",
     "delete": "Delete class",
     "saved": "Class saved",
-    "deleted": "Class deleted"
+    "deleted": "Class deleted",
+    "codeExample": "For example: PHY 101"
   },
   "courses": {
     "emptyTitle": "No courses yet",
@@ -158,7 +162,9 @@
     "import": "Import from my CR",
     "importHint": "With a QR code, link or file",
     "scan": "Scan my routine",
-    "scanHint": "Give us a photo or PDF and we do the rest"
+    "scanHint": "Give us a photo or PDF and we do the rest",
+    "text": "Paste or type my routine",
+    "textHint": "From a message or notice, in any wording"
   },
   "profile": {
     "defaultName": "My routine",
@@ -178,16 +184,15 @@
   },
   "settings": {
     "routine": "Routine",
-    "active": "Which routine to show?",
     "editProfile": "Edit {{name}}",
     "look": "Language and look",
-    "numerals": "Bangla numerals (০–৯)",
+    "numerals": "Bangla numerals",
     "theme": "Theme",
     "reminders": "Notifications, alarms and vacation",
     "share": "Share this routine",
     "import": "Import a routine",
     "data": "Backup, restore and delete",
-    "scan": "Scan a routine"
+    "scan": "Add from a photo or text"
   },
   "theme": {
     "system": "Same as phone",
@@ -210,7 +215,9 @@
     "missingCode": "The course code is missing.",
     "disagreement": "This was hard to read. Please check it.",
     "weekendClass": "This is on a weekend day.",
-    "dittoFilled": "Copied from the row above."
+    "dittoFilled": "Copied from the row above.",
+    "missingDate": "Pick a date.",
+    "pastDate": "This date has passed. Is that right?"
   },
   "notify": {
     "channel": {
@@ -220,15 +227,16 @@
     },
     "class": "{{title}} in {{time}}",
     "firstClass": "First class: {{title}} in {{time}}",
-    "exam": "Exam tomorrow: {{title}}",
+    "exam": "{{when}}: {{title}}, {{kind}}",
     "room": "Room {{room}}",
     "start": "{{title}} has started",
     "until": "until {{time}}",
     "then": "then {{title}} at {{time}}",
-    "stop": "Stop"
+    "stop": "Stop",
+    "examSoon": "In {{time}}: {{title}}, {{kind}}"
   },
   "reminders": {
-    "title": "Notifications and vacation",
+    "title": "Notifications",
     "before": "How long before class?",
     "off": "Off",
     "firstClass": "Extra alarm before the first class of the day",
@@ -237,7 +245,7 @@
     "webTitle": "Reminders need the Android app",
     "webText": "A browser cannot remind you while it is closed. You can still set your preferences here.",
     "blockedTitle": "Notifications are off",
-    "blockedText": "Turn on notifications so we can remind you before class.",
+    "blockedText": "Turn on notifications so we can remind you before classes and exams.",
     "allow": "Turn on",
     "exactTitle": "Reminders may come late",
     "openSettings": "Open settings",
@@ -253,20 +261,22 @@
     "missedTitle_one": "Your phone held back {{n}} reminder",
     "missedTitle_other": "Your phone held back {{n}} reminders",
     "testFailed": "The test notification did not arrive",
-    "missedText": "Some phones, especially Chinese versions, stop apps in the background. Do the step below, then test again.",
+    "missedText": "Some phones, especially Chinese versions, stop apps in the background. Do the steps below, then test again.",
     "missedFixed": "I fixed it"
   },
   "battery": {
     "title": "Keep your phone from stopping the app",
-    "general": "Open Battery and choose Unrestricted.",
+    "general": "Android asks if the app may always run in the background. Allow it, or your phone may hold back reminders.",
     "xiaomi": "Turn on Autostart for Class-e Ja!. Then, in the app settings, choose No restrictions under Battery saver, and turn on Floating and Lock screen notifications.",
     "oppo": "Turn on Auto launch for Class-e Ja!. For pop-ups, also turn on Banner in the app’s Notifications settings.",
     "vivo": "Turn on Autostart for Class-e Ja!. For pop-ups, also turn on Floating notifications in the app’s Notifications settings.",
-    "samsung": "Open Battery and choose Unrestricted. If the app is in the Sleeping apps list, remove it.",
+    "samsung": "In Battery settings, look at the Sleeping apps list. If Class-e Ja! is there, remove it.",
     "on": "Your phone will not stop the app",
     "autostartOff": "Autostart is off",
     "huawei": "For Class-e Ja!, turn off Manage automatically under Launch, then turn on Auto-launch, Secondary launch and Run in background.",
-    "transsion": "In Phone Master, open Auto-start Management and turn on Class-e Ja!."
+    "transsion": "In Phone Master, open Auto-start Management and turn on Class-e Ja!.",
+    "autostart": "Let the app start by itself",
+    "autostartOn": "The app can start by itself"
   },
   "vacation": {
     "label": "On vacation",
@@ -326,8 +336,8 @@
     "deleteConfirm": "Yes, delete everything"
   },
   "scan": {
-    "title": "Scan a routine",
-    "text": "Pick a clear photo or PDF of your routine. You can check everything before it is saved.",
+    "title": "Photo or text",
+    "text": "Pick a clear photo or PDF of a class or exam routine. You can check everything before it is saved.",
     "pick": "Pick a photo or PDF",
     "pickHint": "Up to 4 pages",
     "preparing": "Preparing…",
@@ -345,14 +355,25 @@
       "retrying": "Will try again shortly",
       "sending": "Reading your routine. This can take a minute…",
       "ready": "Done! Please check it",
-      "failed": "The scan did not work"
-    }
+      "failed": "We could not read the routine"
+    },
+    "mode": "What do you have?",
+    "modes": {
+      "photo": "Photo or PDF",
+      "text": "Text"
+    },
+    "textIntro": "Paste the routine from a message or notice, or type it in your own words. Exam routines work too.",
+    "textLabel": "Your routine",
+    "textExample": "Sunday 10 to 11:30 Physics, room 402\nMonday 9 to 10 Math\nChemistry midterm on 12 January, 10 AM",
+    "textHint": "The subject, day and time are enough.",
+    "startText": "Read my routine",
+    "offlineHintText": "You are offline. Add your text now and it will be read when you are back online."
   },
   "scanError": {
     "network": "We could not connect.",
-    "unreadable_file": "We could not open this file. Use a JPG, PNG, WebP or PDF.",
+    "unreadable_file": "We could not open this file. Use a picture or a PDF.",
     "too_many_pages": "You can add up to {{n}} pages.",
-    "bad_request": "Something went wrong. Pick the photo again.",
+    "bad_request": "Something went wrong. Please try again.",
     "too_large": "The picture is too large.",
     "unsupported_image": "We cannot read this type of picture.",
     "rate_limited": "Too many scans at once. Please wait a moment.",
@@ -364,27 +385,27 @@
     "no_routine": "We found no routine in the picture. Take it again, straight and in good light.",
     "ai_busy": "It is busy right now. We will try again soon.",
     "server_error": "Something went wrong on our side. We will try again.",
-    "not_found": "Scanning is not available right now."
+    "not_found": "Scanning is not available right now.",
+    "no_routine_text": "We found no routine in this text. Write the day, subject and time of each class."
   },
   "consent": {
-    "title": "Before you scan",
-    "google": "Your picture is sent to Google Gemini, which reads the routine.",
-    "reviewers": "Because we use the free service, Google may use the picture to improve its products, and human reviewers may see it.",
-    "advice": "Crop out phone numbers and other personal details first.",
-    "accept": "I understand, scan it"
+    "title": "Before you send it",
+    "google": "Your picture or text is sent to Google Gemini, which reads the routine.",
+    "reviewers": "Because we use the free service, Google may use it to improve its products, and human reviewers may see it.",
+    "advice": "Remove phone numbers and other personal details first.",
+    "accept": "I understand, send it"
   },
   "review": {
     "title": "Check your routine",
-    "text": "Tap a class to correct it.",
-    "lowConfidence": "The picture was hard to read. Please check every class.",
+    "text": "Tap anything that is wrong to correct it.",
+    "lowConfidence": "This was hard to read. Please check everything.",
     "which": {
       "section": "Which section are you in?",
       "group": "Which group are you in?",
       "shift": "Which shift are you in?"
     },
     "all": "Show all",
-    "summary": "Classes: {{classes}} · To fix: {{red}} · To check: {{amber}}",
-    "pmText": "Classes shown very early: {{n}}. They are probably in the afternoon (PM).",
+    "pmText": "Shown very early: {{n}}. They are probably in the afternoon (PM).",
     "pmFix": "Change them all to PM",
     "noDay": "No day",
     "noTime": "No time",
@@ -394,7 +415,13 @@
     "blocked": "Fix the red marks to save.",
     "replace": "Save and replace my routine",
     "add": "Add to my routine",
-    "saved": "Routine saved"
+    "saved": "Routine saved",
+    "classes_one": "{{n}} class",
+    "classes_other": "{{n}} classes",
+    "exams_one": "{{n}} exam",
+    "exams_other": "{{n}} exams",
+    "toFix": "{{n}} to fix",
+    "toCheck": "{{n}} to check"
   },
   "field": {
     "weekday": "Day",
@@ -414,8 +441,8 @@
       "text": "Routines, courses and settings are stored only on this device. There is no account."
     },
     "scan": {
-      "title": "Scanning pictures",
-      "text": "A scan goes through our server to Google Gemini. We do not keep the picture. To answer the same picture faster, we keep only the text of the routine for 90 days, without knowing whose it is. On the free service, Google may use pictures to improve its products and human reviewers may see them. For the daily limit we keep a scrambled code of your device and network for one day."
+      "title": "Reading pictures and text",
+      "text": "Your picture or text goes through our server to Google Gemini. We do not keep it. To answer the same request faster, we keep only the routine that was found for 90 days, without knowing whose it is. On the free service, Google may use pictures and text to improve its products and human reviewers may see them. For the daily limit we keep a scrambled code of your device and network for one day."
     },
     "share": {
       "title": "Sharing",
@@ -423,7 +450,7 @@
     },
     "tracking": {
       "title": "No tracking",
-      "text": "No ads and no analytics. The server only counts how many scans happen each day."
+      "text": "No ads and no analytics. The server only counts how many routines it reads each day."
     },
     "delete": {
       "title": "Deleting",
@@ -458,7 +485,7 @@
     "unanswered": "Answer the question about weeks to save."
   },
   "alerts": {
-    "title": "Want a heads-up before class?",
+    "title": "Want a heads-up before classes and exams?",
     "text": "We tell you before class, and again when it starts. For this, notifications have to be on.",
     "style": "How should we tell you before class?",
     "notify": "Notification",
@@ -466,7 +493,7 @@
     "allow": "Turn on notifications",
     "exactTitle": "One more step",
     "exactText": "To be on time, Android needs the \"Alarms & reminders\" permission. Turn on the switch on the next screen, then come back.",
-    "ready": "All set! We will tell you before class.",
+    "ready": "All set! We will tell you in time.",
     "testText": "Try it. Tap one, lock your phone, and it arrives after 10 seconds.",
     "testTitle": "Notifications are working",
     "testAlarmTitle": "The alarm is working",
@@ -488,6 +515,90 @@
     "downloading": "Downloading",
     "safe": "No need to uninstall. Your routine and settings stay as they are, and a backup is also saved in Downloads/Class-e Ja.",
     "none": "You have the latest version",
-    "error": "Could not check for updates. Make sure you are online and try again."
+    "error": "Could not check for updates. Make sure you are online and try again.",
+    "whatsNew": "What is new"
+  },
+  "date": {
+    "none": "Pick a date",
+    "previous": "Previous month",
+    "next": "Next month"
+  },
+  "add": {
+    "title": "What do you want to add?",
+    "class": "A class",
+    "classHint": "Subject, day and time",
+    "exam": "An exam",
+    "examHint": "Quiz, class test, midterm or final",
+    "routine": "Another routine",
+    "routineHint": "Such as coaching or another semester"
+  },
+  "examKind": {
+    "quiz": "Quiz",
+    "classTest": "Class test",
+    "midterm": "Midterm",
+    "final": "Final",
+    "practical": "Practical",
+    "viva": "Viva",
+    "assignment": "Assignment",
+    "other": "Other"
+  },
+  "exam": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "inDays": "In {{n}} days",
+    "daysLeft": "{{n}} days left",
+    "times": "How often should we remind you?",
+    "perDay": {
+      "0": "Off",
+      "1": "Once a day",
+      "2": "Twice a day"
+    },
+    "from": "Starting how early?",
+    "sameDay": "Only on the exam day",
+    "daysBefore_one": "{{n}} day before",
+    "daysBefore_other": "{{n}} days before",
+    "morning": "Morning reminder",
+    "evening": "Evening reminder",
+    "explain": {
+      "before": {
+        "1": "On the days before, we remind you in the evening.",
+        "2": "On the days before, we remind you in the morning and in the evening."
+      },
+      "day": {
+        "1": "On the exam day, we remind you in the morning.",
+        "2": "On the exam day, we remind you in the morning and again 1 hour before the exam."
+      }
+    },
+    "add": "Add exam",
+    "edit": "Edit exam",
+    "kind": "Type",
+    "date": "Date",
+    "saved": "Exam saved",
+    "deleted": "Exam deleted",
+    "delete": "Delete exam",
+    "emptyTitle": "No upcoming exams",
+    "emptyText": "Add a quiz, class test, midterm or final. We remind you once or twice a day before it.",
+    "scan": "Scan an exam routine",
+    "past": "Past exams",
+    "reminders": "Exam reminders",
+    "upcoming": "Upcoming exams",
+    "all": "See all"
+  },
+  "routines": {
+    "title": "Your routines",
+    "text": "The one you pick is shown on Today and Week. The others remind you too.",
+    "silent": "reminders off",
+    "add": "Add a routine",
+    "addText": "For coaching, a new semester or anything else. Your other routines stay as they are.",
+    "nameExample": "For example: Coaching",
+    "settingsHint_one": "You can add another routine",
+    "settingsHint_other": "{{n}} routines",
+    "reminders": "Reminders for this routine",
+    "remindersHint": "Turn this off for a friend’s routine, for example",
+    "delete": "Delete routine",
+    "deleted": "Routine deleted",
+    "switch": "Switch routine",
+    "manage": "Manage routines",
+    "show": "Show this"
   }
 }

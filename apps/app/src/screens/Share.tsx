@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { RowButton } from '../components/rows';
 import { Button, Card, Empty, LinkButton, Page } from '../components/ui';
 import { saveFile, shareOrigin, shareText } from '../data/files';
+import { profileName } from '../data/profiles';
 import { useRoutine } from '../data/store';
 import { showToast } from '../lib/toast';
 
@@ -45,7 +46,7 @@ export default function Share() {
 
   const send = async (origin: string, payload: string) => {
     const link = shareLink(origin, payload);
-    if (await shareText(t('share.message', { name: profile.name }), link)) return;
+    if (await shareText(t('share.message', { name: profileName(t, profile) }), link)) return;
     await navigator.clipboard.writeText(link);
     showToast(t('share.copied'));
   };

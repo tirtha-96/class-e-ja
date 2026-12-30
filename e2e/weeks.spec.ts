@@ -29,7 +29,7 @@ test('section B, lab group B2: a B1/B2 lab comes every second week', async ({ pa
     buffer: Buffer.from(picture.split(',')[1] ?? '', 'base64'),
   });
   await page.getByRole('button', { name: 'Start scan' }).click();
-  await page.getByRole('button', { name: 'I understand, scan it' }).click();
+  await page.getByRole('button', { name: 'I understand, send it' }).click();
 
   const section = page.getByRole('group', { name: 'Which section are you in?' });
   await section.getByRole('button', { name: 'B', exact: true }).click();

@@ -160,6 +160,17 @@ describe('queue', () => {
     expect(await db.scans.count()).toBe(0);
   });
 
+  it('sends typed text without a picture', async () => {
+    reply(200, result);
+    await addScan({ ...scan, images: [], text: 'Sunday 10 Physics' });
+    await vi.waitFor(() => expect(job()?.status).toBe('ready'));
+    const [, request] = vi.mocked(fetch).mock.calls[0] ?? [];
+    const body = request?.body as FormData;
+    expect(body.get('text')).toBe('Sunday 10 Physics');
+    expect(body.getAll('images[]')).toEqual([]);
+    expect(body.get('exams')).toBe('1');
+  });
+
   it('waits longer each time, up to ten minutes', () => {
     expect([1, 2, 3, 20].map(retryDelay)).toEqual([5000, 10_000, 20_000, 600_000]);
   });

@@ -1,19 +1,29 @@
 import {
   addDays,
   daysBetween,
+  examCountdowns,
   fromMinutes,
   toMinutes,
   todayView,
   weekdayOf,
+  zoneOf,
   type Occurrence,
   type TimelineItem,
+  type TodayView,
+  type EngineOptions,
 } from '@class-e-ja/core';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { DayRail, RailBreak, RailClass } from '../components/DayRail';
+import { DayRibbon } from '../components/DayRibbon';
 import { Icon } from '../components/Icon';
-import { Button, Card, Empty, IconLink, LinkButton, Page } from '../components/ui';
-import { useRoutine, useSettings } from '../data/store';
+import { ADD_METHODS, Methods } from '../components/Methods';
+import { Sheet } from '../components/Sheet';
+import { ExamRow, isNear } from '../components/exams';
+import { Button, Card, Empty, LinkButton, Page } from '../components/ui';
+import { profileName } from '../data/profiles';
+import { apply, routineOf, useApp, useRoutine, useSettings } from '../data/store';
 import { useHeaderColor } from '../lib/bars';
 import { useFormat } from '../lib/format';
 import { dismissInstall, install, useInstall } from '../lib/install';
@@ -36,19 +46,146 @@ function useAlertText(occurrence: Occurrence | undefined): string | undefined {
   });
 }
 
+/** Everything that can be added, in one place. */
+function AddButton({ className }: { className: string }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={t('add.title')}
+        onClick={() => setOpen(true)}
+        className={`grid size-12 shrink-0 place-items-center transition-transform duration-150 active:scale-95 ${className}`}
+      >
+        <Icon name="plus" />
+      </button>
+      <Sheet open={open} labelledBy="add-title" onClose={() => setOpen(false)}>
+        <h2 id="add-title" className="text-2xl font-bold">
+          {t('add.title')}
+        </h2>
+        <Methods methods={ADD_METHODS} onPick={(to) => void navigate(to)} />
+      </Sheet>
+    </>
+  );
+}
+
+/** The name of the routine. With more than one, a tap changes to another. */
+function RoutineSwitch() {
+  const { t } = useTranslation();
+  const profiles = useApp((state) => state.data.profiles);
+  const { profile } = useRoutine();
+  const [open, setOpen] = useState(false);
+  const name = profileName(t, profile);
+  if (profiles.length < 2) return <p className="truncate text-sm">{name}</p>;
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={`${name}, ${t('routines.switch')}`}
+        onClick={() => setOpen(true)}
+        className="-ml-2 flex min-h-12 max-w-full items-center gap-1 rounded-xl px-2 font-medium"
+      >
+        <span className="truncate">{name}</span>
+        <Icon name="chevron" className="size-5" />
+      </button>
+      <Sheet open={open} labelledBy="switch-title" onClose={() => setOpen(false)}>
+        <h2 id="switch-title" className="text-2xl font-bold text-ink">
+          {t('routines.switch')}
+        </h2>
+        <div className="flex flex-col gap-2">
+          {profiles.map((other) => (
+            <button
+              key={other.id}
+              type="button"
+              aria-pressed={other.id === profile.id}
+              onClick={() => {
+                setOpen(false);
+                void apply({ settings: { activeProfileId: other.id } });
+              }}
+              className="flex min-h-14 items-center gap-3 rounded-2xl border border-line px-4 text-left font-semibold aria-pressed:border-accent aria-pressed:bg-tint aria-pressed:text-link"
+            >
+              <span className="min-w-0 flex-1 break-words">{profileName(t, other)}</span>
+              {other.id === profile.id && <Icon name="check" className="size-5" />}
+            </button>
+          ))}
+        </div>
+        <LinkButton to="/routines" variant="ghost">
+          {t('routines.manage')}
+        </LinkButton>
+      </Sheet>
+    </>
+  );
+}
+
+/** Exams of the next two weeks. */
+function UpcomingExams({ options }: { options: EngineOptions }) {
+  const { t } = useTranslation();
+  const routine = useRoutine();
+  const near = examCountdowns(routine, options)
+    .filter(({ exam, daysLeft }) => isNear(exam.date, addDays(exam.date, -daysLeft)))
+    .slice(0, 3);
+  if (near.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex min-h-12 items-center justify-between px-1">
+        <h2 className="text-xl font-bold">{t('exam.upcoming')}</h2>
+        <Link to="/exams" className="flex min-h-12 items-center font-semibold text-link">
+          {t('exam.all')}
+        </Link>
+      </div>
+      <ul className="flex flex-col gap-2">
+        {near.map((row) => (
+          <ExamRow key={row.exam.id} {...row} courses={routine.courses} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Today's classes from the other routines, because a day can hold both college and coaching. */
+function OtherRoutines({ options }: { options: EngineOptions }) {
+  const { t } = useTranslation();
+  const data = useApp((state) => state.data);
+  const active = useRoutine().profile.id;
+  return data.profiles
+    .filter(({ id, remindersOff }) => id !== active && !remindersOff)
+    .map((profile) => {
+      const { timeline, classes } = todayView(routineOf(data, profile), options);
+      if (classes.length === 0) return null;
+      return (
+        <section key={profile.id} className="flex flex-col gap-2">
+          <div className="flex min-h-12 items-center justify-between gap-3 px-1">
+            <h2 className="min-w-0 text-xl font-bold break-words">{profileName(t, profile)}</h2>
+            <button
+              type="button"
+              className="min-h-12 shrink-0 font-semibold text-link"
+              onClick={() => void apply({ settings: { activeProfileId: profile.id } })}
+            >
+              {t('routines.show')}
+            </button>
+          </div>
+          <Timeline items={timeline} now={options.now} readOnly />
+        </section>
+      );
+    });
+}
+
 interface HeroProps {
   shown: Occurrence;
-  isCurrent: boolean;
-  next: Occurrence | undefined;
-  today: string;
-  profileName: string;
+  view: TodayView;
+  options: EngineOptions;
 }
 
 /** The top of the screen takes the color of the class that matters now. */
-function Hero({ shown, isCurrent, next, today, profileName }: HeroProps) {
+function Hero({ shown, view, options }: HeroProps) {
   const { t } = useTranslation();
   const format = useFormat();
   const { course, date, start, end, room } = shown;
+  const { next, date: today, classes } = view;
+  const isCurrent = view.current !== undefined;
+  const { profile } = useRoutine();
   const alert = useAlertText(isCurrent ? next : shown);
   useHeaderColor(course.color);
   const days = daysBetween(today, date);
@@ -69,15 +206,9 @@ function Hero({ shown, isCurrent, next, today, profileName }: HeroProps) {
             <h1 className="text-lg leading-tight font-bold">
               {t(`weekday.long.${weekdayOf(today)}`)}, {format.date(today)}
             </h1>
-            <p className="truncate text-sm">{profileName}</p>
+            <RoutineSwitch />
           </div>
-          <Link
-            to="/class/new"
-            aria-label={t('class.add')}
-            className="-mr-2 grid size-12 shrink-0 place-items-center rounded-full bg-white/15 transition-transform duration-150 active:scale-95"
-          >
-            <Icon name="plus" />
-          </Link>
+          <AddButton className="-mr-2 rounded-full bg-white/15" />
         </div>
         <section data-testid="hero" className="mt-8">
           <p className="font-medium">
@@ -95,6 +226,13 @@ function Hero({ shown, isCurrent, next, today, profileName }: HeroProps) {
             </p>
           )}
         </section>
+        {classes.length > 1 && (
+          <DayRibbon
+            classes={classes}
+            now={options.now}
+            zone={zoneOf(profile, options.deviceZone)}
+          />
+        )}
         {isCurrent && next?.date === today && (
           <p className="mt-5 border-t border-white/25 pt-4">
             {t('today.then', { title: next.course.title, time: format.time(next.start) })}
@@ -111,7 +249,15 @@ function Hero({ shown, isCurrent, next, today, profileName }: HeroProps) {
   );
 }
 
-function Timeline({ items, now }: { items: TimelineItem[]; now: Date }) {
+function Timeline({
+  items,
+  now,
+  readOnly,
+}: {
+  items: TimelineItem[];
+  now: Date;
+  readOnly?: boolean;
+}) {
   const { t } = useTranslation();
   const format = useFormat();
   return (
@@ -136,7 +282,7 @@ function Timeline({ items, now }: { items: TimelineItem[]; now: Date }) {
               kind === 'lecture' ? '' : t(`kind.${kind}`),
               room ? t('notify.room', { room: format.num(room) }) : '',
             ].filter(Boolean)}
-            to={sessionId && `/class/${sessionId}`}
+            to={sessionId && !readOnly ? `/class/${sessionId}` : undefined}
             state={endAt <= now ? 'done' : startAt <= now ? 'now' : undefined}
           />
         );
@@ -233,9 +379,15 @@ export function Today() {
     return (
       <Page
         title={t(`weekday.long.${view.weekday}`)}
-        action={<IconLink to="/class/new" icon="plus" label={t('class.add')} />}
+        action={<AddButton className="rounded-2xl text-link" />}
       >
-        <p className="-mt-3 text-muted">{format.date(view.date)}</p>
+        <div className="-mt-3 text-muted">
+          <p>{format.date(view.date)}</p>
+          <RoutineSwitch />
+        </div>
+        <UpdateCard />
+        <ReminderBanner />
+        <UpcomingExams options={options} />
         <Empty icon="courses" title={t('today.emptyTitle')} text={t('today.emptyText')}>
           {canScan && (
             <LinkButton to="/scan" className="w-full">
@@ -252,22 +404,18 @@ export function Today() {
             {t('class.add')}
           </LinkButton>
         </Empty>
+        <OtherRoutines options={options} />
       </Page>
     );
   }
 
   return (
     <>
-      <Hero
-        shown={shown}
-        isCurrent={Boolean(view.current)}
-        next={view.next}
-        today={view.date}
-        profileName={routine.profile.name}
-      />
+      <Hero shown={shown} view={view} options={options} />
       <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-6 pb-32">
         <UpdateCard />
         <ReminderBanner />
+        <UpcomingExams options={options} />
         <h2 className="px-1 text-xl font-bold">{t('today.schedule')}</h2>
         {view.timeline.length > 0 ? (
           <Timeline items={view.timeline} now={options.now} />
@@ -281,6 +429,7 @@ export function Today() {
                 : t('today.free')}
           </Card>
         )}
+        <OtherRoutines options={options} />
         <InstallCard />
       </main>
     </>

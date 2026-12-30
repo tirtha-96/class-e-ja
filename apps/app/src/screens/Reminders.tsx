@@ -1,24 +1,17 @@
 import { addDays, dateInZone, zoneOf } from '@class-e-ja/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DateField } from '../components/DateField';
 import { Icon } from '../components/Icon';
-import { Button, Card, Chips, Field, Page, Switch } from '../components/ui';
+import { ExamReminderSettings } from '../components/exams';
+import { Button, Card, Chips, Page, Switch } from '../components/ui';
 import { apply, useRoutine, useSettings } from '../data/store';
 import { useFormat } from '../lib/format';
 import { deviceZone } from '../lib/time';
 import { showToast } from '../lib/toast';
+import { brandOf } from '../native/brands';
 import { ClassEJaNative, isNative } from '../native/plugin';
 import { setNativeStatus, useNativeStatus } from '../native/sync';
-
-/** Phones that stop background apps unless the user allows them, with their own tips. */
-const BRANDS: [RegExp, string][] = [
-  [/xiaomi|redmi|poco/, 'xiaomi'],
-  [/oppo|realme|oneplus/, 'oppo'],
-  [/vivo|iqoo/, 'vivo'],
-  [/huawei|honor/, 'huawei'],
-  [/infinix|tecno|itel/, 'transsion'],
-  [/samsung/, 'samsung'],
-];
 
 /** How long a test notification may take before we call it blocked. */
 const TEST_WAIT = 25_000;
@@ -78,7 +71,7 @@ function Setup() {
     );
   }
   if (!status) return null;
-  const brand = BRANDS.find(([pattern]) => pattern.test(status.manufacturer))?.[1];
+  const brand = brandOf(status);
   const popups = status.notifications && !status.silenced;
   const test = async (alarm: boolean) => {
     const sentAt = Date.now();
@@ -142,24 +135,33 @@ function Setup() {
           </li>
         )}
         <Step
-          state={
-            status.autostart === false || blocked
-              ? 'needed'
-              : status.batteryUnrestricted || status.autostart
-                ? 'done'
-                : 'optional'
-          }
-          title={t(
-            status.autostart === false
-              ? 'battery.autostartOff'
-              : status.batteryUnrestricted
-                ? 'battery.on'
-                : 'battery.title',
-          )}
-          text={t(`battery.${brand ?? 'general'}`)}
-          action={t('reminders.openSettings')}
-          onAction={() => void ClassEJaNative.openBackgroundSettings()}
+          state={status.batteryUnrestricted ? 'done' : brand || blocked ? 'needed' : 'optional'}
+          title={t(status.batteryUnrestricted ? 'battery.on' : 'battery.title')}
+          text={t('battery.general')}
+          action={t('reminders.allow')}
+          onAction={() => void ClassEJaNative.requestUnrestricted()}
         />
+        {brand && (
+          <Step
+            state={
+              status.autostart === false || blocked
+                ? 'needed'
+                : status.autostart
+                  ? 'done'
+                  : 'optional'
+            }
+            title={t(
+              status.autostart
+                ? 'battery.autostartOn'
+                : status.autostart === false
+                  ? 'battery.autostartOff'
+                  : 'battery.autostart',
+            )}
+            text={t(`battery.${brand}`)}
+            action={t('reminders.openSettings')}
+            onAction={() => void ClassEJaNative.openBackgroundSettings()}
+          />
+        )}
         {popups && (
           <li className="flex flex-col gap-3 py-4">
             <p className="text-muted">{t('alerts.testText')}</p>
@@ -250,6 +252,8 @@ export default function Reminders() {
           />
         )}
       </Card>
+      <h2 className="mt-2 px-1 text-xl font-bold">{t('exam.reminders')}</h2>
+      <ExamReminderSettings />
       <Card className="flex flex-col gap-4">
         <Switch
           label={t('vacation.label')}
@@ -260,16 +264,13 @@ export default function Reminders() {
           }
         />
         {onVacation && (
-          <Field
-            type="date"
+          <DateField
             label={t('vacation.resume')}
-            hint={format.date(vacationUntil)}
+            today={today}
+            weekStartsOn={profile.weekStartsOn}
             min={addDays(today, 1)}
             value={vacationUntil}
-            onChange={(event) => {
-              const date = event.target.value;
-              if (date > today) void apply({ settings: { vacationUntil: date } });
-            }}
+            onChange={(date) => void apply({ settings: { vacationUntil: date } })}
           />
         )}
       </Card>

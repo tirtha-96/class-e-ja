@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/Icon';
 import { Button, Card, Page } from '../components/ui';
 import { useFormat } from '../lib/format';
-import { checkForUpdate, installUpdate, useUpdate } from '../native/update';
+import { checkForUpdate, installUpdate, notesFor, useUpdate } from '../native/update';
 
 export default function Update() {
   const { t } = useTranslation();
   const format = useFormat();
   const state = useUpdate();
+  const notes = 'notes' in state ? notesFor(state.notes, t('update.whatsNew')) : '';
 
   useEffect(() => {
     if (useUpdate.getState().step === 'idle') void checkForUpdate();
@@ -27,9 +28,9 @@ export default function Update() {
             <h2 className="text-xl font-bold">
               {t('update.available', { version: format.num(state.latest) })}
             </h2>
-            {state.notes && (
+            {notes && (
               <p className="mt-2 max-h-48 overflow-y-auto text-sm whitespace-pre-line text-muted">
-                {state.notes}
+                {notes}
               </p>
             )}
           </div>

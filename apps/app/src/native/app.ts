@@ -12,6 +12,12 @@ export function startNativeApp(): void {
   if (!isNative) return;
   void import('@capacitor/app').then(({ App }) => {
     void App.addListener('backButton', () => {
+      // An open sheet goes first. Without this, the page behind it would change.
+      const sheet = document.querySelector('dialog[open]');
+      if (sheet) {
+        sheet.dispatchEvent(new Event('cancel', { cancelable: true }));
+        return;
+      }
       // React Router counts its own history entries in `idx`.
       const { idx } = (window.history.state ?? {}) as { idx?: number };
       if (idx) window.history.back();

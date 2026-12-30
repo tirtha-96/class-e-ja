@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Icon } from '../components/Icon';
 import { RowFile } from '../components/rows';
-import { Button, Card, Field, LinkButton, Page } from '../components/ui';
+import { Button, Card, Chips, Field, LinkButton, Page, TextArea } from '../components/ui';
 import { useRoutine } from '../data/store';
 import { useFormat } from '../lib/format';
 import { ImageError, MAX_PAGES, prepareFile } from '../scan/images';
@@ -97,12 +97,21 @@ function Job({ job, online }: { job: ScanJob; online: boolean }) {
         )}
         <span className="flex-1">
           <span className="block font-medium">{status}</span>
-          <span className="block text-sm text-muted">
-            {t('scan.pages', { n: format.num(job.images.length), count: job.images.length })}
+          <span className="line-clamp-2 text-sm text-muted">
+            {job.text ||
+              t('scan.pages', { n: format.num(job.images.length), count: job.images.length })}
           </span>
         </span>
       </div>
-      {job.error && <p className="text-sm text-amber">{t(`scanError.${job.error}`)}</p>}
+      {job.error && (
+        <p className="text-sm text-amber">
+          {t(
+            job.error === 'no_routine' && job.text
+              ? 'scanError.no_routine_text'
+              : `scanError.${job.error}`,
+          )}
+        </p>
+      )}
       <div className="flex gap-2">
         <Button variant="secondary" onClick={() => void removeScan(job.id)}>
           {t('scan.delete')}
@@ -129,6 +138,9 @@ export default function Scan() {
   const online = useOnline();
   const { profile } = useRoutine();
   const jobs = useScans((state) => state.jobs);
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState<'photo' | 'text'>(params.has('text') ? 'text' : 'photo');
+  const [text, setText] = useState('');
   const [images, setImages] = useState<Blob[]>([]);
   const [hints, setHints] = useState('');
   const [busy, setBusy] = useState(false);
@@ -158,15 +170,19 @@ export default function Scan() {
 
   const send = async () => {
     setAsking(false);
-    const id = await addScan({
-      images,
-      institutionType: profile.institutionType,
-      hints: hints.trim(),
-    });
+    const { institutionType } = profile;
+    const id = await addScan(
+      mode === 'text'
+        ? { images: [], text: text.trim(), institutionType, hints: '' }
+        : { images, institutionType, hints: hints.trim() },
+    );
     setSentId(id);
+    setText('');
     setImages([]);
     setHints('');
   };
+
+  const start = () => void hasConsent().then((given) => (given ? send() : setAsking(true)));
 
   return (
     <Page title={t('scan.title')} back="/">
@@ -177,16 +193,43 @@ export default function Scan() {
         <Consent onCancel={() => setAsking(false)} onAccept={() => void giveConsent().then(send)} />
       ) : (
         <>
-          <p className="text-muted">{t('scan.text')}</p>
+          <Chips
+            hideLabel
+            label={t('scan.mode')}
+            options={(['photo', 'text'] as const).map((value) => ({
+              value,
+              label: t(`scan.modes.${value}`),
+            }))}
+            selected={[mode]}
+            onToggle={setMode}
+          />
+          <p className="text-muted">{t(mode === 'text' ? 'scan.textIntro' : 'scan.text')}</p>
           {!online && (
-            <p className="rounded-xl bg-amber-tint p-4 text-amber">{t('scan.offlineHint')}</p>
+            <p className="rounded-xl bg-amber-tint p-4 text-amber">
+              {t(mode === 'text' ? 'scan.offlineHintText' : 'scan.offlineHint')}
+            </p>
           )}
-          {error && (
+          {mode === 'text' && (
+            <>
+              <TextArea
+                label={t('scan.textLabel')}
+                placeholder={t('scan.textExample')}
+                hint={t('scan.textHint')}
+                maxLength={8000}
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+              />
+              <Button disabled={!text.trim()} onClick={start}>
+                {t('scan.startText')}
+              </Button>
+            </>
+          )}
+          {mode === 'photo' && error && (
             <p role="alert" className="rounded-xl bg-amber-tint p-4 text-amber">
               {t(`scanError.${error}`, { n: format.num(MAX_PAGES) })}
             </p>
           )}
-          {images.length > 0 && (
+          {mode === 'photo' && images.length > 0 && (
             <ul className="grid grid-cols-2 gap-2">
               {images.map((image, i) => (
                 <Thumbnail
@@ -197,7 +240,7 @@ export default function Scan() {
               ))}
             </ul>
           )}
-          {images.length < MAX_PAGES && (
+          {mode === 'photo' && images.length < MAX_PAGES && (
             <Card>
               <RowFile
                 icon="scan"
@@ -208,7 +251,7 @@ export default function Scan() {
               />
             </Card>
           )}
-          {images.length > 0 && (
+          {mode === 'photo' && images.length > 0 && (
             <>
               <Field
                 label={t('scan.hints')}
@@ -216,12 +259,7 @@ export default function Scan() {
                 value={hints}
                 onChange={(event) => setHints(event.target.value)}
               />
-              <Button
-                disabled={busy}
-                onClick={() =>
-                  void hasConsent().then((given) => (given ? send() : setAsking(true)))
-                }
-              >
+              <Button disabled={busy} onClick={start}>
                 {t('scan.start')}
               </Button>
             </>

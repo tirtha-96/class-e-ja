@@ -19,6 +19,10 @@ const paths = {
   sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1',
   alert: 'M12 4l9 16H3zM12 10v4M12 17v.01',
   check: 'M5 12l5 5 9-10',
+  exam: 'M7 3h8l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M9 14l2 2 4-4',
+  text: 'M5 6h14M5 11h14M5 16h8',
+  layers: 'M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4',
+  chevron: 'M7 10l5 5 5-5',
   close: 'M6 6l12 12M18 6L6 18',
 } as const;
 

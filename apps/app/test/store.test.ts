@@ -1,8 +1,11 @@
 import 'fake-indexeddb/auto';
-import { DEFAULT_SETTINGS, type ClassSession } from '@class-e-ja/core';
+import { DEFAULT_SETTINGS, type ClassSession, type Exam } from '@class-e-ja/core';
+import { Dexie } from 'dexie';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { classChanges, removeCourse, type ClassForm } from '../src/data/classes';
-import { toForm, toProfile } from '../src/data/profiles';
+import { AppDb } from '../src/data/db';
+import { examChanges, type ExamForm } from '../src/data/exams';
+import { freeName, profileName, toForm, toProfile } from '../src/data/profiles';
 import {
   activeProfile,
   apply,
@@ -13,6 +16,7 @@ import {
   restore,
   routineOf,
 } from '../src/data/store';
+import i18n from '../src/i18n';
 
 const profile = toProfile({ ...toForm(), section: ' B ' }, 'My routine');
 const TODAY = '2026-12-20';
@@ -38,6 +42,47 @@ describe('profiles', () => {
   it('uses Bangladesh defaults and trims text', () => {
     expect(profile).toMatchObject({ name: 'My routine', section: 'B', weekendDays: [5] });
     expect(profile).not.toHaveProperty('group');
+  });
+
+  it('shows a name nobody typed in the language of the app', () => {
+    const [bn, en] = [i18n.getFixedT('bn'), i18n.getFixedT('en')];
+    expect(profileName(bn, profile)).toBe('আমার রুটিন');
+    expect(profileName(en, { name: 'আমার রুটিন ২' })).toBe('My routine 2');
+    expect(profileName(bn, { name: 'My coaching' })).toBe('My coaching');
+  });
+
+  it('gives a second routine without a name its own number', () => {
+    const t = i18n.getFixedT('bn');
+    const second = { ...profile, name: freeName(t, [profile]) };
+    expect(second.name).toBe('আমার রুটিন ২');
+    expect(freeName(t, [profile, second])).toBe('আমার রুটিন ৩');
+    expect(freeName(t, [second])).toBe('আমার রুটিন');
+  });
+
+  it('keeps a silent routine silent when its details change', () => {
+    const silent = { ...profile, remindersOff: true };
+    expect(toProfile(toForm(silent), 'x', silent).remindersOff).toBe(true);
+  });
+
+  it('keeps routines from before version 2 as silent as they were', async () => {
+    const old = new Dexie('old-version');
+    old.version(1).stores({
+      profiles: 'id',
+      courses: 'id, profileId',
+      sessions: 'id, profileId',
+      exams: 'id, profileId',
+      overrides: 'id, profileId',
+      meta: 'key',
+      scans: 'id',
+    });
+    const other = { ...profile, id: 'a-friend' };
+    await old.table('profiles').bulkAdd([other, profile]);
+    await old.table('meta').add({ key: 'settings', value: { activeProfileId: profile.id } });
+    old.close();
+    const updated = new AppDb('old-version');
+    expect(await updated.profiles.get(profile.id)).toEqual(profile);
+    expect(await updated.profiles.get(other.id)).toEqual({ ...other, remindersOff: true });
+    updated.close();
   });
 });
 
@@ -105,6 +150,35 @@ describe('classes', () => {
     await apply(classChanges(routine(), form, TODAY));
     await apply(removeCourse(routine(), getData().courses[0]?.id ?? ''));
     expect(getData()).toMatchObject({ courses: [], sessions: [] });
+  });
+});
+
+describe('exams', () => {
+  const exam: ExamForm = {
+    kind: 'midterm',
+    title: ' physics ',
+    date: '2026-12-24',
+    start: '',
+    end: '11:00',
+    room: '',
+  };
+
+  it('links an exam to its course, and leaves out what is empty', async () => {
+    await apply(classChanges(routine(), form, TODAY));
+    await apply(examChanges(routine(), exam));
+    const [saved] = getData().exams as [Exam];
+    expect(saved).toEqual({
+      id: saved.id,
+      profileId: profile.id,
+      kind: 'midterm',
+      title: 'physics',
+      date: '2026-12-24',
+      courseId: getData().courses[0]?.id,
+    });
+    await apply(examChanges(routine(), { ...exam, title: 'Art', start: '10:00' }, saved));
+    expect(getData().exams).toHaveLength(1);
+    expect(getData().exams[0]).toMatchObject({ id: saved.id, start: '10:00', end: '11:00' });
+    expect(getData().exams[0]).not.toHaveProperty('courseId');
   });
 });
 

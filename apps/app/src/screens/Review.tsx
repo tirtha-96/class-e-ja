@@ -6,18 +6,23 @@ import {
   withAlternatingWeeks,
   zoneOf,
   CLASS_KINDS,
+  draftToExams,
+  EXAM_KINDS,
+  validateExams,
   draftToRoutine,
   fixAmPm,
   isTime,
   validate,
   weekOrder,
   type DraftEntry,
+  type DraftExam,
   type Issue,
   type Weekday,
 } from '@class-e-ja/core';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router';
+import { DateField } from '../components/DateField';
 import { Icon } from '../components/Icon';
 import { TimeField } from '../components/TimeField';
 import { Button, Card, Chips, Field, Page } from '../components/ui';
@@ -42,6 +47,140 @@ const badge = {
   amber: 'bg-amber-tint text-amber',
   info: 'bg-tint text-link',
 };
+
+function Issues({ issues }: { issues: Issue[] }) {
+  const { t } = useTranslation();
+  return (
+    <span className="mt-1 flex flex-col items-start gap-1">
+      {issues.map((issue) => (
+        <span
+          key={`${issue.field}-${issue.key}`}
+          className={`rounded-lg px-2 py-0.5 text-sm ${badge[issue.severity]}`}
+        >
+          {issue.key === 'disagreement' || issue.key === 'dittoFilled'
+            ? `${t(`field.${issue.field}`)}: ${t(`issue.${issue.key}`)}`
+            : t(`issue.${issue.key}`)}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+interface ReviewRowProps {
+  title: string | undefined;
+  details: (string | undefined)[];
+  issues: Issue[];
+  open: boolean;
+  onToggle: () => void;
+  onRemove: () => void;
+  /** The fields, shown while the row is open. */
+  children: ReactNode;
+}
+
+function ReviewRow({ title, details, issues, open, onToggle, onRemove, children }: ReviewRowProps) {
+  const { t } = useTranslation();
+  return (
+    <li className="rounded-[20px] border border-line bg-card">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="flex min-h-16 w-full items-center gap-3 p-3 text-left"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold break-words">{title || t('review.noTitle')}</span>
+          <span className="block text-sm text-muted tabular-nums">
+            {details.filter(Boolean).join(', ')}
+          </span>
+          <Issues issues={issues} />
+        </span>
+        <Icon name={open ? 'close' : 'edit'} className="size-5 text-muted" />
+      </button>
+      {open && (
+        <div className="flex flex-col gap-4 border-t border-line p-3">
+          {children}
+          <div className="flex gap-2">
+            <Button variant="danger" onClick={onRemove}>
+              <Icon name="trash" />
+              {t('review.remove')}
+            </Button>
+            <Button className="flex-1" onClick={onToggle}>
+              {t('common.ok')}
+            </Button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+interface ExamRowProps {
+  exam: DraftExam;
+  today: string;
+  issues: Issue[];
+  open: boolean;
+  onToggle: () => void;
+  onChange: (changes: Partial<DraftExam>) => void;
+  onRemove: () => void;
+}
+
+function ExamRow({ exam, today, issues, open, onToggle, onChange, onRemove }: ExamRowProps) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const { profile } = useRoutine();
+  const { start = '', end = '', date = '' } = exam;
+  const text = (field: 'title' | 'room') => (
+    <Field
+      label={t(`class.${field}`)}
+      value={exam[field] ?? ''}
+      onChange={(event) => onChange({ [field]: event.target.value })}
+    />
+  );
+  return (
+    <ReviewRow
+      title={exam.title || exam.code}
+      details={[
+        t(`examKind.${exam.kind ?? 'other'}`),
+        date && format.date(date),
+        start && format.time(start),
+        exam.room && format.num(exam.room),
+        exam.section,
+      ]}
+      issues={issues}
+      open={open}
+      onToggle={onToggle}
+      onRemove={onRemove}
+    >
+      {text('title')}
+      <Chips
+        label={t('exam.kind')}
+        options={EXAM_KINDS.map((value) => ({ value, label: t(`examKind.${value}`) }))}
+        selected={[exam.kind ?? 'other']}
+        onToggle={(kind) => onChange({ kind })}
+      />
+      <DateField
+        label={t('exam.date')}
+        value={date}
+        today={today}
+        weekStartsOn={profile.weekStartsOn}
+        onChange={(value) => onChange({ date: value })}
+      />
+      <TimeField
+        optional
+        label={t('class.start')}
+        value={start}
+        onChange={(value) => onChange({ start: value })}
+      />
+      <TimeField
+        optional
+        label={t('class.end')}
+        value={end}
+        onChange={(value) => onChange({ end: value })}
+      />
+      {text('room')}
+    </ReviewRow>
+  );
+}
 
 interface RowProps {
   entry: DraftEntry;
@@ -74,81 +213,45 @@ function EntryRow({ entry, repeat, issues, open, onToggle, onChange, onRemove }:
     />
   );
   return (
-    <li className="rounded-[20px] border border-line bg-card">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={onToggle}
-        className="flex min-h-16 w-full items-center gap-3 p-3 text-left"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold break-words">
-            {entry.title || entry.code || t('review.noTitle')}
-          </span>
-          <span className="block text-sm text-muted tabular-nums">
-            {[time, entry.room && format.num(entry.room), entry.section, repeat]
-              .filter(Boolean)
-              .join(' · ')}
-          </span>
-          <span className="mt-1 flex flex-col items-start gap-1">
-            {issues.map((issue) => (
-              <span
-                key={`${issue.field}-${issue.key}`}
-                className={`rounded-lg px-2 py-0.5 text-sm ${badge[issue.severity]}`}
-              >
-                {issue.key === 'disagreement' || issue.key === 'dittoFilled'
-                  ? `${t(`field.${issue.field}`)}: ${t(`issue.${issue.key}`)}`
-                  : t(`issue.${issue.key}`)}
-              </span>
-            ))}
-          </span>
-        </span>
-        <Icon name={open ? 'close' : 'edit'} className="size-5 text-muted" />
-      </button>
-      {open && (
-        <div className="flex flex-col gap-4 border-t border-line p-3">
-          {text('title')}
-          <Chips
-            label={t('class.day')}
-            options={weekOrder(profile.weekStartsOn).map((value) => ({
-              value,
-              label: t(`weekday.short.${value}`),
-            }))}
-            selected={entry.weekday === undefined ? [] : [entry.weekday]}
-            // A printed date that no longer fits the chosen day is dropped.
-            onToggle={(weekday) => onChange({ weekday, date: '' })}
-          />
-          <TimeField
-            label={t('class.start')}
-            value={start}
-            onChange={(value) => onChange({ start: value })}
-          />
-          <TimeField
-            label={t('class.end')}
-            value={end}
-            onChange={(value) => onChange({ end: value })}
-          />
-          {text('room')}
-          {text('code')}
-          {text('teacher')}
-          <Chips
-            label={t('class.kind')}
-            options={CLASS_KINDS.map((value) => ({ value, label: t(`kind.${value}`) }))}
-            selected={[entry.kind ?? 'lecture']}
-            onToggle={(kind) => onChange({ kind })}
-          />
-          <div className="flex gap-2">
-            <Button variant="danger" onClick={onRemove}>
-              <Icon name="trash" />
-              {t('review.remove')}
-            </Button>
-            <Button className="flex-1" onClick={onToggle}>
-              {t('common.ok')}
-            </Button>
-          </div>
-        </div>
-      )}
-    </li>
+    <ReviewRow
+      title={entry.title || entry.code}
+      details={[time, entry.room && format.num(entry.room), entry.section, repeat]}
+      issues={issues}
+      open={open}
+      onToggle={onToggle}
+      onRemove={onRemove}
+    >
+      {text('title')}
+      <Chips
+        label={t('class.day')}
+        options={weekOrder(profile.weekStartsOn).map((value) => ({
+          value,
+          label: t(`weekday.short.${value}`),
+        }))}
+        selected={entry.weekday === undefined ? [] : [entry.weekday]}
+        // A printed date that no longer fits the chosen day is dropped.
+        onToggle={(weekday) => onChange({ weekday, date: '' })}
+      />
+      <TimeField
+        label={t('class.start')}
+        value={start}
+        onChange={(value) => onChange({ start: value })}
+      />
+      <TimeField
+        label={t('class.end')}
+        value={end}
+        onChange={(value) => onChange({ end: value })}
+      />
+      {text('room')}
+      {text('code')}
+      {text('teacher')}
+      <Chips
+        label={t('class.kind')}
+        options={CLASS_KINDS.map((value) => ({ value, label: t(`kind.${value}`) }))}
+        selected={[entry.kind ?? 'lecture']}
+        onToggle={(kind) => onChange({ kind })}
+      />
+    </ReviewRow>
   );
 }
 
@@ -159,7 +262,9 @@ function ReviewForm({ job }: { job: ScanJob & { result: NonNullable<ScanJob['res
   const routine = useRoutine();
   const { profile } = routine;
   const [entries, setEntries] = useState(job.result.sessions);
-  const [filter, setFilter] = useState<Filter>(() => initialFilter(entries, profile));
+  const [exams, setExams] = useState(job.result.exams ?? []);
+  const rows = [...entries, ...exams];
+  const [filter, setFilter] = useState<Filter>(() => initialFilter(rows, profile));
   const [openId, setOpenId] = useState<string>();
   const [turn, setTurn] = useState<'first' | 'second' | 'weekly'>();
   const [weekNow, setWeekNow] = useState<'A' | 'B'>();
@@ -181,21 +286,26 @@ function ReviewForm({ job }: { job: ScanJob & { result: NonNullable<ScanJob['res
       ? assignTurns(filtered, group, turn === 'first', abProfile, today)
       : filtered;
   const unanswered = (example && !turn) || (printedWeeks && !weekNow);
-  const issues = validate(shown, {
-    weekendDays: profile.weekendDays,
-    ...(job.result.periodLegend ? { periodLegend: job.result.periodLegend } : {}),
-  });
+  const shownExams = applyFilter(exams, filter);
+  const issues = [
+    ...validate(shown, {
+      weekendDays: profile.weekendDays,
+      ...(job.result.periodLegend ? { periodLegend: job.result.periodLegend } : {}),
+    }),
+    ...validateExams(shownExams, today),
+  ];
   const count = (severity: Issue['severity']) =>
     issues.filter((issue) => issue.severity === severity).length;
   const [red, amber] = [count('red'), count('amber')];
   const pmIds = new Set(issues.filter((i) => i.key === 'probablyPm').map((i) => i.entryId));
-  const saveable = canSave(issues) && shown.length > 0 && !unanswered;
+  const saveable = canSave(issues) && shown.length + shownExams.length > 0 && !unanswered;
+
+  // An exam routine is added; it never replaces the classes.
+  const canReplace = shown.length > 0 && routine.sessions.length > 0;
 
   const fixAllPm = () => {
-    const fixed = new Map(
-      fixAmPm(entries.filter((entry) => pmIds.has(entry.id))).map((entry) => [entry.id, entry]),
-    );
-    setEntries(entries.map((entry) => fixed.get(entry.id) ?? entry));
+    setEntries(entries.flatMap((entry) => (pmIds.has(entry.id) ? fixAmPm([entry]) : entry)));
+    setExams(exams.flatMap((exam) => (pmIds.has(exam.id) ? fixAmPm([exam]) : exam)));
   };
 
   const save = async (replace: boolean) => {
@@ -205,11 +315,18 @@ function ReviewForm({ job }: { job: ScanJob & { result: NonNullable<ScanJob['res
       put: {
         courses,
         sessions,
+        exams: draftToExams(
+          shownExams,
+          routine.exams,
+          [...courses, ...(replace ? [] : routine.courses)],
+          profile.id,
+          newId,
+        ),
         ...(sessions.some((s) => s.weekType !== 'both') ? { profiles: [abProfile] } : {}),
       },
     });
     showToast(t('review.saved'), undo);
-    void navigate('/', { replace: true });
+    void navigate(sessions.length > 0 ? '/' : '/exams', { replace: true });
     await removeScan(job.id);
   };
 
@@ -221,7 +338,7 @@ function ReviewForm({ job }: { job: ScanJob & { result: NonNullable<ScanJob['res
         <p className="rounded-xl bg-amber-tint p-4 text-amber">{t('review.lowConfidence')}</p>
       )}
       {SPLITS.map((split) => {
-        const values = splitValues(entries, split);
+        const values = splitValues(rows, split);
         if (values.length === 0) return null;
         return (
           <Card key={split}>
@@ -272,11 +389,16 @@ function ReviewForm({ job }: { job: ScanJob & { result: NonNullable<ScanJob['res
         </Card>
       )}
       <p role="status" className="px-1 font-medium">
-        {t('review.summary', {
-          classes: format.num(shown.length),
-          red: format.num(red),
-          amber: format.num(amber),
-        })}
+        {[
+          shown.length > 0 &&
+            t('review.classes', { n: format.num(shown.length), count: shown.length }),
+          shownExams.length > 0 &&
+            t('review.exams', { n: format.num(shownExams.length), count: shownExams.length }),
+          red > 0 && t('review.toFix', { n: format.num(red) }),
+          amber > 0 && t('review.toCheck', { n: format.num(amber) }),
+        ]
+          .filter(Boolean)
+          .join(', ')}
       </p>
       {pmIds.size > 0 && (
         <div className="flex flex-col gap-3 rounded-[20px] bg-amber-tint p-4 text-amber">
@@ -285,17 +407,17 @@ function ReviewForm({ job }: { job: ScanJob & { result: NonNullable<ScanJob['res
         </div>
       )}
       {days.map((day) => {
-        const rows = shown
+        const list = shown
           .filter((entry) => entry.weekday === day)
           .sort((a, b) => (a.start ?? '').localeCompare(b.start ?? ''));
-        if (rows.length === 0) return null;
+        if (list.length === 0) return null;
         return (
           <section key={day ?? 'none'} className="flex flex-col gap-2">
             <h2 className="px-1 font-bold">
               {day === undefined ? t('review.noDay') : t(`weekday.long.${day}`)}
             </h2>
             <ul className="flex flex-col gap-2">
-              {rows.map((entry) => (
+              {list.map((entry) => (
                 <EntryRow
                   key={entry.id}
                   entry={entry}
@@ -319,13 +441,47 @@ function ReviewForm({ job }: { job: ScanJob & { result: NonNullable<ScanJob['res
           </section>
         );
       })}
+      {shownExams.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="px-1 font-bold">{t('nav.exams')}</h2>
+          <ul className="flex flex-col gap-2">
+            {[...shownExams]
+              .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
+              .map((exam) => (
+                <ExamRow
+                  key={exam.id}
+                  exam={exam}
+                  today={today}
+                  issues={issues.filter((issue) => issue.entryId === exam.id)}
+                  open={openId === exam.id}
+                  onToggle={() => setOpenId(openId === exam.id ? undefined : exam.id)}
+                  onChange={(changes) =>
+                    setExams(
+                      exams.map((other) =>
+                        other.id === exam.id
+                          ? {
+                              ...other,
+                              ...changes,
+                              disputed:
+                                other.disputed?.filter((field) => !(field in changes)) ?? [],
+                            }
+                          : other,
+                      ),
+                    )
+                  }
+                  onRemove={() => setExams(exams.filter(({ id }) => id !== exam.id))}
+                />
+              ))}
+          </ul>
+        </section>
+      )}
       <div className="flex flex-col gap-2">
         {red > 0 && <p className="text-center text-sm text-red">{t('review.blocked')}</p>}
         {unanswered && <p className="text-center text-sm text-amber">{t('turns.unanswered')}</p>}
-        <Button disabled={!saveable} onClick={() => void save(routine.sessions.length > 0)}>
-          {t(routine.sessions.length > 0 ? 'review.replace' : 'common.save')}
+        <Button disabled={!saveable} onClick={() => void save(canReplace)}>
+          {t(canReplace ? 'review.replace' : 'common.save')}
         </Button>
-        {routine.sessions.length > 0 && (
+        {canReplace && (
           <Button variant="secondary" disabled={!saveable} onClick={() => void save(false)}>
             {t('review.add')}
           </Button>

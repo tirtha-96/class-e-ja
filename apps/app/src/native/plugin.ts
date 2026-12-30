@@ -23,6 +23,8 @@ export interface ClassEJaNativePlugin {
   getStatus(): Promise<NativeStatus>;
   requestNotifications(): Promise<NativeStatus>;
   openExactAlarmSettings(): Promise<void>;
+  /** Android's own question whether the app may keep running in the background. */
+  requestUnrestricted(): Promise<void>;
   openChannelSettings(): Promise<void>;
   /** The phone maker's "autostart" screen, or the app details where there is none. */
   openBackgroundSettings(): Promise<void>;

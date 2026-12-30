@@ -3,6 +3,7 @@ import {
   splitGroups,
   weekTypeFor,
   type DraftEntry,
+  type DraftExam,
   type DraftField,
   type Profile,
 } from '@class-e-ja/core';
@@ -15,7 +16,7 @@ export type Filter = Partial<Record<Split, string>>;
 const normal = (value: string) => value.trim().toLowerCase();
 
 /** The different sections, groups or shifts in a scan. One or none means there is no choice. */
-export function splitValues(entries: DraftEntry[], split: Split): string[] {
+export function splitValues(entries: (DraftEntry | DraftExam)[], split: Split): string[] {
   const values = new Map(
     entries.flatMap((entry) =>
       splitGroups(entry[split] ?? '').map((value): [string, string] => [normal(value), value]),
@@ -25,7 +26,7 @@ export function splitValues(entries: DraftEntry[], split: Split): string[] {
 }
 
 /** Classes for the chosen section. A class without one is for everybody; "B1/B2" is for both. */
-export function applyFilter(entries: DraftEntry[], filter: Filter): DraftEntry[] {
+export function applyFilter<T extends DraftEntry | DraftExam>(entries: T[], filter: Filter): T[] {
   return entries.filter((entry) =>
     SPLITS.every((split) => {
       const [wanted, own] = [filter[split], entry[split]];
@@ -35,7 +36,7 @@ export function applyFilter(entries: DraftEntry[], filter: Filter): DraftEntry[]
 }
 
 /** Starts with the section from the student's own profile, if the scan has it. */
-export function initialFilter(entries: DraftEntry[], profile: Filter): Filter {
+export function initialFilter(entries: (DraftEntry | DraftExam)[], profile: Filter): Filter {
   return Object.fromEntries(
     SPLITS.flatMap((split) => {
       const own = profile[split];

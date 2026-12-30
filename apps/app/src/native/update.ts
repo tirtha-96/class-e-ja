@@ -13,6 +13,14 @@ export const useUpdate = create<UpdateState & { current: string | undefined }>((
   current: undefined,
 }));
 
+/** What is new, from below that heading. The rest of a release page is for people on GitHub. */
+export function notesFor(notes: string, heading: string): string {
+  const [, text = ''] =
+    new RegExp(`^## ${heading}$([^]*?)(?=^## |(?![^]))`, 'm').exec(notes.replaceAll('\r', '')) ??
+    [];
+  return text.trim().replace(/^[-*] /gm, '• ');
+}
+
 const CHECKED = 'update-checked';
 const DAY = 24 * 60 * 60 * 1000;
 

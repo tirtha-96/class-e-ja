@@ -22,6 +22,10 @@ const CourseEdit = lazy(() => import('./screens/CourseEdit'));
 const ClassEdit = lazy(() => import('./screens/ClassEdit'));
 const Settings = lazy(() => import('./screens/Settings'));
 const ProfileEdit = lazy(() => import('./screens/ProfileEdit'));
+const Routines = lazy(() => import('./screens/Routines'));
+const RoutineNew = lazy(() => import('./screens/RoutineNew'));
+const Exams = lazy(() => import('./screens/Exams'));
+const ExamEdit = lazy(() => import('./screens/ExamEdit'));
 const Reminders = lazy(() => import('./screens/Reminders'));
 const Share = lazy(() => import('./screens/Share'));
 const Import = lazy(() => import('./screens/Import'));
@@ -75,13 +79,18 @@ export function App() {
             <Route element={<Shell />}>
               <Route index element={<Today />} />
               <Route path="/week" element={<Week />} />
+              <Route path="/exams" element={<Exams />} />
               <Route path="/courses" element={<Courses />} />
               <Route path="/settings" element={<Settings />} />
             </Route>
             <Route path="/courses/:id" element={<CourseEdit />} />
             <Route path="/class/new" element={<ClassEdit />} />
             <Route path="/class/:id" element={<ClassEdit />} />
-            <Route path="/profile" element={<ProfileEdit />} />
+            <Route path="/exam/new" element={<ExamEdit />} />
+            <Route path="/exam/:id" element={<ExamEdit />} />
+            <Route path="/routines" element={<Routines />} />
+            <Route path="/routines/new" element={<RoutineNew />} />
+            <Route path="/profile/:id" element={<ProfileEdit />} />
             <Route path="/reminders" element={<Reminders />} />
             <Route path="/share" element={<Share />} />
             <Route path="/data" element={<Data />} />

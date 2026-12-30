@@ -2,18 +2,11 @@ import { INSTITUTION_TYPES, LANGUAGES } from '@class-e-ja/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { Icon, type IconName } from '../components/Icon';
+import { Methods, ROUTINE_METHODS } from '../components/Methods';
 import { Button, Chips, Field } from '../components/ui';
 import { toForm, toProfile } from '../data/profiles';
 import { apply, useSettings } from '../data/store';
 import { useFormat } from '../lib/format';
-import { canScan } from '../scan/api';
-
-const methods: { to: string; icon: IconName; key: string }[] = [
-  ...(canScan ? [{ to: '/scan', icon: 'scan' as const, key: 'scan' }] : []),
-  { to: '/class/new', icon: 'edit', key: 'manual' },
-  { to: '/i', icon: 'share', key: 'import' },
-];
 
 export default function Onboarding() {
   const { t } = useTranslation();
@@ -98,24 +91,7 @@ export default function Onboarding() {
       {step === 2 && (
         <>
           <h1 className="text-2xl font-bold">{t('onboarding.howTitle')}</h1>
-          <div className="flex flex-col gap-3">
-            {methods.map(({ to, icon, key }) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => void start(to)}
-                className="flex min-h-20 items-center gap-4 rounded-[20px] border border-line bg-card p-4 text-left shadow-sm"
-              >
-                <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-tint text-link">
-                  <Icon name={icon} />
-                </span>
-                <span>
-                  <span className="block font-bold">{t(`onboarding.${key}`)}</span>
-                  <span className="block text-sm text-muted">{t(`onboarding.${key}Hint`)}</span>
-                </span>
-              </button>
-            ))}
-          </div>
+          <Methods methods={ROUTINE_METHODS} onPick={(to) => void start(to)} />
           <div className="sticky bottom-0 -mx-6 mt-auto flex gap-2 bg-page px-6 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Button variant="secondary" onClick={() => setStep(1)}>
               {t('common.back')}

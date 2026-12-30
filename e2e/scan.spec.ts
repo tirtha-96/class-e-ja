@@ -49,7 +49,7 @@ test('scan, choose a section, fix the problems and save', async ({ page }) => {
   // Nothing is sent before the privacy notice is accepted.
   await expect(page.getByText(/human reviewers may see it/)).toBeVisible();
   expect(sent).toHaveLength(0);
-  await page.getByRole('button', { name: 'I understand, scan it' }).click();
+  await page.getByRole('button', { name: 'I understand, send it' }).click();
 
   await expect(page.getByRole('heading', { name: 'Check your routine' })).toBeVisible();
   expect(sent.includes('image/jpeg')).toBe(true);
@@ -78,7 +78,7 @@ test('a scan made offline is sent when the connection returns', async ({ page, c
   await page.getByRole('button', { name: 'Start scan' }).waitFor();
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Start scan' }).click();
-  await page.getByRole('button', { name: 'I understand, scan it' }).click();
+  await page.getByRole('button', { name: 'I understand, send it' }).click();
   await expect(page.getByText('Waiting for internet')).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByRole('heading', { name: 'Check your routine' })).toBeVisible();
@@ -91,8 +91,38 @@ test('errors are explained in words', async ({ page }) => {
   await setUp(page, 'Scan my routine');
   await pickPhoto(page);
   await page.getByRole('button', { name: 'Start scan' }).click();
-  await page.getByRole('button', { name: 'I understand, scan it' }).click();
+  await page.getByRole('button', { name: 'I understand, send it' }).click();
   await expect(page.getByText(/We found no routine in the picture/)).toBeVisible();
+});
+
+test('typed text becomes a class routine and an exam routine', async ({ page }) => {
+  let sent = '';
+  await page.route('**/scan-server/v1/scan', async (route) => {
+    sent = route.request().postData() ?? '';
+    const exam = { id: 'x1', kind: 'midterm', title: 'Chemistry', date: '2027-01-12' };
+    await route.fulfill({
+      json: { ...result, sessions: result.sessions.slice(0, 1), exams: [exam] },
+    });
+  });
+  await page.clock.setSystemTime(new Date('2026-12-20T02:30:00Z'));
+  await setUp(page, 'Paste or type my routine');
+  await page
+    .getByLabel('Your routine')
+    .fill('Sunday 9 to 10 Physics. Chemistry midterm 12 January');
+  await expectNoOverflow(page);
+  await page.getByRole('button', { name: 'Read my routine' }).click();
+  await page.getByRole('button', { name: 'I understand, send it' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Check your routine' })).toBeVisible();
+  expect(sent).toContain('Chemistry midterm 12 January');
+  await expect(page.getByText('1 class, 1 exam')).toBeVisible();
+  await page.getByRole('button', { name: /Chemistry/ }).click();
+  await page.getByRole('button', { name: 'Final' }).click();
+  await expectNoOverflow(page);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByTestId('hero')).toContainText('Physics');
+  await page.getByRole('link', { name: 'Exams' }).click();
+  await expect(page.getByRole('link', { name: /Chemistry/ })).toContainText('Final');
 });
 
 test('a PDF is turned into pictures, and a long one is refused', async ({ page }) => {

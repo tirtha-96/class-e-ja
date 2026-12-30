@@ -1,15 +1,18 @@
-import type { InstitutionType } from '@class-e-ja/core';
 import { create } from 'zustand';
 import { db } from '../data/db';
 import { newId } from '../data/store';
-import { canScan, isTemporary, requestScan, ScanError, type ScanResult } from './api';
+import {
+  canScan,
+  isTemporary,
+  requestScan,
+  ScanError,
+  type ScanRequest,
+  type ScanResult,
+} from './api';
 
-export interface ScanJob {
+export interface ScanJob extends ScanRequest {
   id: string;
   createdAt: string;
-  images: Blob[];
-  institutionType: InstitutionType;
-  hints: string;
   status: 'waiting' | 'sending' | 'ready' | 'failed';
   /** Last error code, translated under `scanError.` */
   error?: string;
@@ -40,9 +43,7 @@ export async function removeScan(id: string): Promise<void> {
   useScans.setState(({ jobs }) => ({ jobs: jobs.filter((job) => job.id !== id) }));
 }
 
-export async function addScan(
-  scan: Pick<ScanJob, 'images' | 'institutionType' | 'hints'>,
-): Promise<string> {
+export async function addScan(scan: ScanRequest): Promise<string> {
   const id = newId();
   await update({
     ...scan,
@@ -68,7 +69,7 @@ async function send(job: ScanJob): Promise<void> {
   await update({ ...clean, status: 'sending' });
   let next: ScanJob;
   try {
-    const result = await requestScan(job.images, job.institutionType, job.hints);
+    const result = await requestScan(job);
     next = { ...clean, status: 'ready', result };
   } catch (problem) {
     const error = problem instanceof ScanError ? problem.code : 'server_error';
@@ -126,10 +127,13 @@ export async function startQueue(): Promise<void> {
   await runQueue();
 }
 
+/** A new name, because the first notice only spoke about pictures and not about text. */
+const CONSENT = 'aiConsent';
+
 export async function hasConsent(): Promise<boolean> {
-  return (await db.meta.get('scanConsent')) !== undefined;
+  return (await db.meta.get(CONSENT)) !== undefined;
 }
 
 export async function giveConsent(): Promise<void> {
-  await db.meta.put({ key: 'scanConsent', value: new Date().toISOString() });
+  await db.meta.put({ key: CONSENT, value: new Date().toISOString() });
 }

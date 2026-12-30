@@ -2,7 +2,9 @@ import { LANGUAGES } from '@class-e-ja/core';
 import { useTranslation } from 'react-i18next';
 import { Row, RowButton, Section } from '../components/rows';
 import { Chips, Page, Switch } from '../components/ui';
+import { profileName } from '../data/profiles';
 import { apply, useApp, useRoutine, useSettings } from '../data/store';
+import { useFormat } from '../lib/format';
 import { showToast } from '../lib/toast';
 import { ClassEJaNative, isNative } from '../native/plugin';
 import { useNativeStatus } from '../native/sync';
@@ -12,8 +14,8 @@ export default function Settings() {
   const { t } = useTranslation();
   const settings = useSettings();
   const { profile } = useRoutine();
-  const profiles = useApp((state) => state.data.profiles);
-
+  const count = useApp((state) => state.data.profiles.length);
+  const format = useFormat();
   const status = useNativeStatus((state) => state.status);
 
   const addWidget = async () => {
@@ -24,15 +26,12 @@ export default function Settings() {
   return (
     <Page title={t('nav.settings')}>
       <Section title={t('settings.routine')}>
-        {profiles.length > 1 && (
-          <Chips
-            label={t('settings.active')}
-            options={profiles.map(({ id, name }) => ({ value: id, label: name }))}
-            selected={[profile.id]}
-            onToggle={(activeProfileId) => void apply({ settings: { activeProfileId } })}
-          />
-        )}
-        <Row to="/profile" icon="user" label={t('settings.editProfile', { name: profile.name })} />
+        <Row
+          to="/routines"
+          icon="layers"
+          label={profileName(t, profile)}
+          hint={t('routines.settingsHint', { n: format.num(count), count })}
+        />
         {canScan && <Row to="/scan" icon="scan" label={t('settings.scan')} />}
         <Row to="/share" icon="share" label={t('settings.share')} />
         <Row to="/i" icon="download" label={t('settings.import')} />

@@ -59,9 +59,11 @@ interface TimeFieldProps {
   /** HH:mm. Anything else, such as an empty text, means not set yet. */
   value: string;
   onChange: (time: string) => void;
+  /** Offers to take the time away again. */
+  optional?: boolean;
 }
 
-export function TimeField({ label, value: time, onChange }: TimeFieldProps) {
+export function TimeField({ label, value: time, onChange, optional }: TimeFieldProps) {
   const { t } = useTranslation();
   const format = useFormat();
   const [open, setOpen] = useState(false);
@@ -116,13 +118,26 @@ export function TimeField({ label, value: time, onChange }: TimeFieldProps) {
           <Wheel
             label={t('time.half')}
             options={[
-              { value: 0, label: t('time.am') },
-              { value: 12, label: t('time.pm') },
+              // "সকাল" or "রাত" for this hour in Bangla, AM or PM in English.
+              { value: 0, label: format.part(fromMinutes((hour % 12) * 60)) },
+              { value: 12, label: format.part(fromMinutes(((hour % 12) + 12) * 60)) },
             ]}
             value={hour >= 12 ? 12 : 0}
             onChange={(half) => set((hour % 12) + half, minute)}
           />
         </div>
+      )}
+      {open && optional && (
+        <button
+          type="button"
+          onClick={() => {
+            onChange('');
+            setOpen(false);
+          }}
+          className="min-h-12 w-full border-t border-line font-semibold text-link"
+        >
+          {t('time.clear')}
+        </button>
       )}
     </div>
   );

@@ -244,7 +244,7 @@ function Form({ existing, day, today }: FormProps) {
           <div className="flex flex-col gap-5 pt-2">
             <Field
               label={t('class.code')}
-              placeholder="CSE 301"
+              placeholder={t('class.codeExample')}
               value={form.code}
               onChange={(event) => set({ code: event.target.value })}
             />

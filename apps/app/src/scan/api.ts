@@ -1,4 +1,4 @@
-import type { DraftEntry, InstitutionType, PeriodTime } from '@class-e-ja/core';
+import type { DraftEntry, DraftExam, InstitutionType, PeriodTime } from '@class-e-ja/core';
 import { db } from '../data/db';
 import { newId } from '../data/store';
 import { isNative } from '../native/plugin';
@@ -12,6 +12,8 @@ export const canScan = API_URL !== undefined;
 
 export interface ScanResult {
   sessions: DraftEntry[];
+  /** Missing in answers saved by an older version. */
+  exams?: DraftExam[];
   periodLegend?: PeriodTime[];
   confidence: number;
   warnings: string[];
@@ -42,14 +44,25 @@ async function deviceId(): Promise<string> {
   return value;
 }
 
-export async function requestScan(
-  images: Blob[],
-  institutionType: InstitutionType,
-  hints: string,
-): Promise<ScanResult> {
+export interface ScanRequest {
+  images: Blob[];
+  /** A routine the student typed or pasted. */
+  text?: string;
+  institutionType: InstitutionType;
+  hints: string;
+}
+
+export async function requestScan({
+  images,
+  text,
+  institutionType,
+  hints,
+}: ScanRequest): Promise<ScanResult> {
   const form = new FormData();
   images.forEach((image, i) => form.append('images[]', image, `${i + 1}.jpg`));
   form.append('institutionType', institutionType);
+  form.append('exams', '1');
+  if (text) form.append('text', text);
   if (hints) form.append('hints', hints);
 
   const headers: Record<string, string> = {
