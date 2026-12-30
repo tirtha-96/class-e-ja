@@ -15,13 +15,15 @@ box = lambda node: list(map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d
 nodes = re.findall(r"<node [^>]*>", sys.stdin.read())
 # The tab bar of the app covers the bottom of the page. A row half behind it cannot be tapped.
 bar = next((box(n)[1] for n in nodes if "মূল মেনু" in n), 10**6)
-for node in nodes:
-    if sys.argv[1] in node:
-        a, b, c, d = box(node)
-        x, y = (a + c) // 2, (b + d) // 2
-        if c > a and d > b and not (y >= bar and b < bar):
-            print(x, y)
-            break' "$1") && [ -n "${x:-}" ] && { adb shell input tap "$x" "$y"; echo "tapped: $1"; sleep 2; return 0; }
+found = [box(n) for n in nodes if sys.argv[1] in n]
+# Android 14 gives a panel the text of everything in it. The button is what lies inside.
+inside = lambda i, o: i != o and i[0] >= o[0] and i[1] >= o[1] and i[2] <= o[2] and i[3] <= o[3]
+for a, b, c, d in found:
+    x, y = (a + c) // 2, (b + d) // 2
+    visible = c > a and d > b and not (y >= bar and b < bar)
+    if visible and not any(inside(o, [a, b, c, d]) for o in found if o[2] > o[0] and o[3] > o[1]):
+        print(x, y)
+        break' "$1") && [ -n "${x:-}" ] && { adb shell input tap "$x" "$y"; echo "tapped: $1"; sleep 2; return 0; }
     # It may be below the fold, as on a small screen: scroll down like a person would.
     read -r w h < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
     adb shell input swipe $((w / 2)) $((h * 7 / 10)) $((w / 2)) $((h * 3 / 10)) 300
