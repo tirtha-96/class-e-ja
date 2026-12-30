@@ -23,7 +23,7 @@ Policies change. Read each form in Play Console before you answer it; the answer
 | Question                             | Answer                                                                                                                                                                                                       |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Does the app collect or share data?  | Yes, because of scanning                                                                                                                                                                                     |
-| Photos                               | Collected and shared with Google Gemini, optional, for app functionality. We do not keep them. Google may keep and use them on the free tier, so **do not** claim that photos are processed only temporarily |
+| Photos, and text typed for reading   | Collected and shared with Google Gemini, optional, for app functionality. We do not keep them. Google may keep and use them on the free tier, so **do not** claim that photos are processed only temporarily |
 | Other user content (text of routine) | Collected, optional, for app functionality. Kept up to 90 days without an identity                                                                                                                           |
 | Device or other IDs                  | Collected, for fraud prevention and security: a random id and the IP address, used for the daily limit                                                                                                       |
 | Encrypted in transit                 | Yes                                                                                                                                                                                                          |
@@ -40,16 +40,17 @@ The app is for school, college and university students. Choosing an age group un
 
 ## Permissions
 
-| Permission                 | Why                                                                                                                                              |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SCHEDULE_EXACT_ALARM`     | Class reminders the student sets must arrive at a precise time. The app explains this first, and works without it, only less punctually          |
-| `POST_NOTIFICATIONS`       | Class and exam reminders                                                                                                                         |
-| `RECEIVE_BOOT_COMPLETED`   | Sets the reminders again after a restart                                                                                                         |
-| `CAMERA`                   | Scans a QR code with a friend's routine. Pictures from the camera view are not stored or sent                                                    |
-| `REQUEST_INSTALL_PACKAGES` | **Remove it for Google Play**, together with the update screen: Play does not allow apps to update themselves. It is only for the GitHub version |
-| `VIBRATE`, `INTERNET`      | Notifications; scanning routines                                                                                                                 |
+| Permission                             | Why                                                                                                                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SCHEDULE_EXACT_ALARM`                 | Class reminders the student sets must arrive at a precise time. The app explains this first, and works without it, only less punctually                                  |
+| `POST_NOTIFICATIONS`                   | Class and exam reminders                                                                                                                                                 |
+| `RECEIVE_BOOT_COMPLETED`               | Sets the reminders again after a restart                                                                                                                                 |
+| `CAMERA`                               | Scans a QR code with a friend's routine. Pictures from the camera view are not stored or sent                                                                            |
+| `REQUEST_INSTALL_PACKAGES`             | **Remove it for Google Play**, together with the update screen: Play does not allow apps to update themselves. It is only for the GitHub version                         |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | **Remove it for Google Play** together with the button that asks for it, unless Play's current policy allows it for this app. It is for phones that stop background apps |
+| `VIBRATE`, `INTERNET`                  | Notifications; scanning routines                                                                                                                                         |
 
-The app does not use `USE_EXACT_ALARM`, full-screen intents or a battery-optimization exemption, all of which need special approval.
+The app does not use `USE_EXACT_ALARM` or full-screen intents, which need special approval.
 
 ## Content rating and release
 

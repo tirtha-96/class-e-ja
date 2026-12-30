@@ -57,15 +57,16 @@ type InstitutionType = 'school' | 'college' | 'university' | 'madrasa' | 'polyte
 interface Profile { id: string; name: string; institutionType: InstitutionType; institutionName?: string;
   section?: string; group?: string; shift?: string; weekMode: 'single' | 'AB'; weekAnchorDate?: string; // ISO date that is "Week A"
   weekStartsOn: 6 /* Saturday default */ | 0 | 1; weekendDays: number[] /* default [5] Friday */;
-  timezone: 'Asia/Dhaka' | 'device'; createdAt: string; updatedAt: string; }
+  timezone: 'Asia/Dhaka' | 'device'; remindersOff?: boolean; createdAt: string; updatedAt: string; }
 interface Course { id: string; profileId: string; code?: string; title: string; teacher?: string; room?: string; color: string; alarmEnabled: boolean; }
 interface ClassSession { id: string; profileId: string; courseId: string; weekday: 0|1|2|3|4|5|6; start: string /* HH:mm 24h */; end: string;
   room?: string; weekType: 'both' | 'A' | 'B'; kind: 'lecture' | 'lab' | 'tutorial' | 'other'; }
-interface Exam { id: string; profileId: string; courseId?: string; title: string; date: string; start?: string; end?: string; room?: string; }
+type ExamKind = 'quiz' | 'classTest' | 'midterm' | 'final' | 'practical' | 'viva' | 'assignment' | 'other';
+interface Exam { id: string; profileId: string; courseId?: string; kind: ExamKind; title: string; date: string; start?: string; end?: string; room?: string; }
 interface Override { id: string; profileId: string; date: string; action: 'cancel' | 'reschedule' | 'extra'; sessionId?: string;
   start?: string; end?: string; courseId?: string; note?: string; }
 interface Settings { language: 'bn' | 'en'; banglaNumerals: boolean; theme: 'system'|'light'|'dark'; reminderMinutesBefore: number /* default 10 */;
-  firstClassAlarm: { enabled: boolean; minutesBefore: number }; examEveReminder: boolean; vacationUntil?: string; activeProfileId?: string; }
+  firstClassAlarm: { enabled: boolean; minutesBefore: number }; examReminders: { timesPerDay: 0 | 1 | 2; daysBefore: number; morning: string; evening: string }; vacationUntil?: string; activeProfileId?: string; }
 ```
 
 Exported data carries `schemaVersion` and goes through a migration function.
@@ -89,7 +90,7 @@ Exported data carries `schemaVersion` and goes through a migration function.
 - ALWAYS show Review after extraction: table grouped by day, inline red/amber/info badges, tap-to-edit cells, "Fix all similar" for AM/PM. Save disabled while RED issues exist.
 - Master routines with many sections: ask section/group/shift and filter; allow "show other sections".
 
-**Worker**: `POST /v1/scan` (multipart: `images[]`, `institutionType`, `hints?`) → `{ sessions, courses, periodLegend?, confidence, warnings, cacheHit }`.
+**Worker**: `POST /v1/scan` (multipart: `images[]` and/or `text`, `institutionType`, `hints?`, `exams=1`) → `{ sessions, exams, courses, periodLegend?, confidence, warnings, cacheHit }`.
 
 - SHA-256 over normalized image bytes → D1 cache (KV is a short-lived read cache only; free-tier writes are very limited). Cache hit → no AI call.
 - Gemini with structured JSON output (response schema). Primary and fallback model names come from env vars, never hardcoded. Prompt has an institution snippet (school/college, university, coaching first) and Bangladesh conventions (Saturday-start week, Friday weekend, Bangla digits/day names, period timetables, ditto marks).
@@ -118,7 +119,7 @@ Exported data carries `schemaVersion` and goes through a migration function.
 - Fonts: Hind Siliguri or Noto Sans Bengali for Bangla, Inter for Latin; tabular numbers for times.
 - Soft neutral background, one confident accent (deep indigo `#4F46E5` or similar), 8-pt spacing, 16–20px card radius, subtle shadows, 150–250ms transitions, full dark mode, respects reduced motion.
 - 48px minimum tap targets, WCAG AA contrast, works at 360px wide, fast on low-end devices (code-split routes, no heavy libraries in the main bundle).
-- Screens: Onboarding (language → institution & section → "Scan routine / Enter manually / Import from CR"), Today (header with the running or next class, then timeline with breaks as gaps), Week, Course list/editor, Add/Edit class (day chips + time wheels + recent courses), Scan + Review, Exams (v1.1), Share (QR + link + JSON), Settings, Privacy.
+- Screens: Onboarding (language → institution & section → "Scan routine / Enter manually / Import from CR"), Today (header with the running or next class, then timeline with breaks as gaps), Week, Course list/editor, Add/Edit class (day chips + time wheels + recent courses), Scan + Review (photo or text), Exams, Routines, Share (QR + link + JSON), Settings, Privacy.
 - Thoughtful empty states, skeleton loaders, undo snackbars instead of confirm dialogs where safe, helpful Bangla error messages (never raw codes).
 - Landing page: hero with app mockup, 3-step how it works, feature grid, "For CRs", privacy promise, FAQ, download button (Play Store placeholder) + "Use in browser", bn/en toggle. Lighthouse 95+.
 
@@ -133,7 +134,8 @@ Exported data carries `schemaVersion` and goes through a migration function.
 - [x] **M6** Worker: `/v1/scan` with cache, quotas, rate limiting, retries, fallback model, Turnstile, D1 migrations, tests.
 - [x] **M7** App scan flow: picker, compression, PDF pages, privacy consent, offline queue, Review with validator, section filter.
 - [x] **M8** Landing page + privacy/terms, PWA install prompt, deploy configs (Cloudflare Pages/Workers), signed AAB instructions, Play Store checklist (Data safety, target audience, permissions justification).
-- **v1.1 backlog, do not build yet**: exams + countdown, today overrides, BYOK UI, ML Kit offline OCR, evaluation harness (sample images + expected JSON → accuracy report), more institution modules.
+- [x] **v1.3** Several routines, reading typed text with AI, exam routines with one or two reminders a day, notification fixes, one language at a time.
+- **Backlog, do not build yet**: today overrides, BYOK UI, ML Kit offline OCR, evaluation harness (sample images + expected JSON → accuracy report), more institution modules.
 
 ## Decisions
 
@@ -144,13 +146,21 @@ Exported data carries `schemaVersion` and goes through a migration function.
 - The native snapshot covers **28 days**, not 7: reminders stop when it runs out, so a week without opening the app must not silence them.
 - Per class: a notification **or** an alarm before it (`reminderStyle`), and only a notification when it starts (`startNotification`). No countdowns anywhere.
 - The app asks for notification permission right after the first class is added. Without it Android drops every reminder silently.
+- All routines remind, except those with `remindersOff`. The widget always shows the routine on the screen, plus the others that remind.
+- Exams get one or two reminders a day (`examReminders`), never more. Several exams share one message. Exams are not part of a shared routine.
+- "Days left" on exams is the only countdown.
+- Text is read by the same `/v1/scan` as pictures. Exams are only returned to apps that send `exams=1`, because older apps would show an empty review.
+- Everything on the screen is in the chosen language, except what the student typed and the name of the app. In Bangla, names such as Android and QR are written in Bangla letters. The language picker itself shows "বাংলা" and "English". `test/i18n.test.ts` and `e2e/routines.spec.ts` check this.
 - One widget: the running class, or the next one between classes, with subject, time, room and teacher on their own lines. It replaces the two sizes in the brief.
 - Today takes the color of the class that matters now. Classes are shown on a rail with times on the left (`DayRail`).
-- Updates come from GitHub releases inside the app (`Updater.kt`): the newest release's APK is downloaded, its SHA-256 checked against GitHub's, and handed to Android's installer. Android only accepts an update signed with the same key and keeps the app's data. A backup is also saved in Downloads/Class-e Ja first. This needs `REQUEST_INSTALL_PACKAGES`, which Google Play forbids: a Play build must remove it and the update screen.
+- Updates come from GitHub releases inside the app (`Updater.kt`), which shows the "What is new" part of `.github/release/notes.md` in the chosen language: the newest release's APK is downloaded, its SHA-256 checked against GitHub's, and handed to Android's installer. Android only accepts an update signed with the same key and keeps the app's data. A backup is also saved in Downloads/Class-e Ja first. This needs `REQUEST_INSTALL_PACKAGES`, which Google Play forbids: a Play build must remove it and the update screen.
 - iPhones get the web app (Add to Home Screen), as the release notes explain. An iOS app needs a Mac and a paid Apple developer account.
 - Every release is tested on Android 14 and 16 before publishing: installing over the previous release, the in-app update, reminders and the widget (`scripts/android-*.sh`).
 - Phones that stop apps in the background are caught at runtime: reminders that fire late or never are counted (`missed`), and the app then shows the phone maker's steps. Tests through the alarm report whether they arrived.
 - Native alarms are only wake-ups. Each one shows everything that came due since the last check, so simultaneous, late or missed alarms lose nothing.
+- Exact reminders use `setAlarmClock`: Android delays the other exact alarms to one per nine minutes while the phone sleeps. `CheckJob` looks every half hour for reminders that were missed.
+- `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` is asked for on phones that stop background apps. Like the updater, it must go in a Play build.
+- When the storage cannot be read, the schedule Android has is left alone.
 - Without the exact-alarm permission, reminders use a ten-minute window plus a while-idle backup.
 - A reminder time of 0 minutes means "off".
 - Gemini is called through the Interactions API with `store: false`. It stores requests by default.

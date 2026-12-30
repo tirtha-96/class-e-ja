@@ -1,3 +1,21 @@
+## নতুন যা আছে
+
+- একাধিক রুটিন রাখো, যেমন কলেজ আর কোচিং। সবগুলোরই রিমাইন্ডার আসবে।
+- মেসেজ বা নোটিশের লেখা পেস্ট করলেই রুটিন তৈরি। ছবি দেওয়ার মতোই সহজ।
+- পরীক্ষার রুটিন: কুইজ, ক্লাস টেস্ট, মিডটার্ম, ফাইনাল। দিনে একবার না দুইবার মনে করাবে, তুমিই ঠিক করো।
+- নোটিফিকেশন এখন গভীর ঘুমে থাকা ফোনেও ঠিক সময়ে আসে, আর ফোন অ্যাপ বন্ধ করলে কী করতে হবে তা অ্যাপ দেখিয়ে দেয়।
+- বাংলা বা ইংরেজি, যেটা বেছে নেবে পুরো অ্যাপ সেই ভাষায়।
+- পুরো সপ্তাহ এক ছকে, আর সুন্দর নতুন চেহারা।
+
+## What is new
+
+- Keep more than one routine, such as college and coaching. All of them remind you.
+- Paste a routine from a message or notice and the app understands it, just like a photo.
+- Exam routines: quiz, class test, midterm, final. Choose to be reminded once or twice a day.
+- Notifications arrive on time even when the phone is in deep sleep, and the app shows what to do if your phone stops it.
+- The whole app is in the language you choose, Bangla or English.
+- The whole week in one table, and a richer look.
+
 ## Install on Android
 
 1. Download **`APK_NAME`** below.
