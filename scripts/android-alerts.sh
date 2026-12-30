@@ -31,7 +31,7 @@ set_up() {
   clock 0830.00; adb shell pm clear $APP > /dev/null; open_app
   tap 'এগিয়ে যাও' && tap 'এগিয়ে যাও' && tap 'নিজে লিখব' && tap 'android.widget.EditText' || fail 'setup'
   adb shell input text Physics; sleep 1; adb shell input keyevent ENTER; sleep 3
-  see 'ক্লাসের আগে জানিয়ে দেব' && echo 'ok: asks for permission by itself' || fail 'does not ask for permission'
+  see 'পরীক্ষার আগে জানিয়ে দেব' && echo 'ok: asks for permission by itself' || fail 'does not ask for permission'
   tap "text=\"$1\""; shot "asks-$2"
   tap 'নোটিফিকেশন চালু করো'; tap 'permission_allow_button'
   if see 'আর একটা ধাপ'; then

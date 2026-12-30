@@ -98,6 +98,16 @@ class ClassEJaNativePlugin : Plugin() {
         call.resolve()
     }
 
+    /** Android's own question whether this app may keep running in the background. */
+    @PluginMethod
+    fun requestUnrestricted(call: PluginCall) {
+        val power = context.getSystemService(PowerManager::class.java)
+        if (!power.isIgnoringBatteryOptimizations(context.packageName)) {
+            open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri()))
+        }
+        call.resolve()
+    }
+
     /** Opens the settings of a channel the user made silent. */
     @PluginMethod
     fun openChannelSettings(call: PluginCall) {

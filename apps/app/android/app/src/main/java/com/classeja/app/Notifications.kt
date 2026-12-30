@@ -66,7 +66,7 @@ object Notifications {
 
     /** The first channel the user made silent or turned off, which stops pop-ups. */
     fun silenced(context: Context): String? =
-        listOf(Snapshot.CLASSES, Snapshot.ALARM).firstOrNull { id ->
+        listOf(Snapshot.CLASSES, Snapshot.ALARM, Snapshot.EXAM).firstOrNull { id ->
             val channel = manager(context).getNotificationChannel(id)
             channel != null && channel.importance < NotificationManager.IMPORTANCE_HIGH
         }

@@ -9,7 +9,8 @@ import org.json.JSONObject
 
 /**
  * The schedule as written by the web app. All text is already translated, and all times are local
- * times in [zone], so this stays correct when the phone changes timezone.
+ * times in [zone], so this stays correct when the phone changes timezone. A routine that follows
+ * another timezone names it on each of its items.
  */
 data class Snapshot(
     val zone: ZoneId,
@@ -60,14 +61,9 @@ data class Snapshot(
     fun late(since: Long, now: Long, tolerance: Long): Int =
         reminders.count { it.timeWith(0) in (since + 1)..(now - tolerance) }
 
-    /** The next [count] moments at which reminders are due, and whether one of them is an alarm. */
-    fun wakeUps(now: Long, count: Int, headStart: Long = 0): List<Pair<Long, Boolean>> =
-        reminders
-            .groupBy { it.timeWith(headStart) }
-            .filterKeys { it > now }
-            .toSortedMap()
-            .map { (at, group) -> at to group.any { it.isAlarm } }
-            .take(count)
+    /** The next [count] moments at which reminders are due. */
+    fun wakeUps(now: Long, count: Int, headStart: Long = 0): List<Long> =
+        reminders.map { it.timeWith(headStart) }.filter { it > now }.distinct().sorted().take(count)
 
     fun runningClass(now: Long): ClassItem? = classes.firstOrNull { now in it.start until it.end }
 
@@ -89,6 +85,7 @@ data class Snapshot(
     companion object {
         const val CLASSES = "classes"
         const val ALARM = "alarm"
+        const val EXAM = "exam"
 
         /** Names used up to version 1.0.2. Their schedule stays valid until the app is opened. */
         private val OLD_CHANNELS = mapOf("class" to CLASSES, "firstClass" to ALARM)
@@ -97,10 +94,16 @@ data class Snapshot(
 
         fun parse(json: String, deviceZone: ZoneId = ZoneId.systemDefault()): Snapshot {
             val root = JSONObject(json)
-            val name = root.getString("zone")
-            val zone = if (name == "device") deviceZone else ZoneId.of(name)
-            val millis = { text: String ->
-                LocalDateTime.parse(text).atZone(zone).toInstant().toEpochMilli()
+            val zoneNamed = { name: String ->
+                if (name == "device") deviceZone else ZoneId.of(name)
+            }
+            val zone = zoneNamed(root.getString("zone"))
+            val millis = { item: JSONObject, key: String ->
+                val own = item.optString("zone")
+                LocalDateTime.parse(item.getString(key))
+                    .atZone(if (own.isEmpty()) zone else zoneNamed(own))
+                    .toInstant()
+                    .toEpochMilli()
             }
             return Snapshot(
                 zone = zone,
@@ -110,8 +113,8 @@ data class Snapshot(
                         Reminder(
                             channel = channelOf(it.optString("channel", it.optString("kind"))),
                             group = it.optString("group", it.getString("at")),
-                            at = millis(it.getString("at")),
-                            until = millis(it.getString("until")),
+                            at = millis(it, "at"),
+                            until = millis(it, "until"),
                             title = it.getString("title"),
                             body = it.getString("body"),
                             mayBeEarly = it.optBoolean("mayBeEarly"),
@@ -120,8 +123,8 @@ data class Snapshot(
                 classes =
                     root.getJSONArray("classes").objects().map {
                         ClassItem(
-                            start = millis(it.getString("start")),
-                            end = millis(it.getString("end")),
+                            start = millis(it, "start"),
+                            end = millis(it, "end"),
                             title = it.getString("title"),
                             time = it.getString("time"),
                             from = it.optString("from"),

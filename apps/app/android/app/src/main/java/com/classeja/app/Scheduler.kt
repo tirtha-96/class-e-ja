@@ -52,6 +52,7 @@ object Scheduler {
             commit()
         }
         refresh(context)
+        CheckJob.schedule(context)
     }
 
     /**
@@ -136,11 +137,7 @@ object Scheduler {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         val alarms = context.getSystemService(AlarmManager::class.java)
-        if (reminder.isAlarm) {
-            alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, openApp(context)), pending)
-        } else {
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
-        }
+        alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, openApp(context)), pending)
     }
 
     fun canBeExact(context: Context): Boolean =
@@ -150,22 +147,20 @@ object Scheduler {
     private fun set(
         context: Context,
         alarms: AlarmManager,
-        wakeUp: Pair<Long, Boolean>,
+        at: Long,
         intent: PendingIntent,
         backup: PendingIntent,
     ) {
-        val (at, isAlarm) = wakeUp
-        when {
-            !canBeExact(context) -> {
-                // Without the permission Android picks a moment in the next ten minutes.
-                // A window does not work while the phone sleeps deeply; the backup does.
-                alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW_MILLIS, intent)
-                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, backup)
-            }
-            // A real alarm: shown by the system clock and never delayed by battery saving.
-            isAlarm ->
-                alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, openApp(context)), intent)
-            else -> alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+        if (canBeExact(context)) {
+            // The only kind of alarm Android never delays. The others may go off once in nine
+            // minutes while the phone sleeps, which is too few for "in 5 minutes" and "has started".
+            // It also makes the reminder count as an alarm in the status bar.
+            alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, openApp(context)), intent)
+        } else {
+            // Without the permission Android picks a moment in the next ten minutes.
+            // A window does not work while the phone sleeps deeply; the backup does.
+            alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW_MILLIS, intent)
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, backup)
         }
     }
 

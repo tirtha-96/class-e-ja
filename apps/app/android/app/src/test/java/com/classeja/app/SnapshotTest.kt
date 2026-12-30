@@ -59,12 +59,12 @@ class SnapshotTest {
     }
 
     @Test
-    fun wakesOncePerMomentAndMarksAlarms() {
+    fun wakesOncePerMoment() {
         assertEquals(
             listOf(
-                at("2026-12-20T08:00") to true,
-                at("2026-12-20T08:50") to true,
-                at("2026-12-21T08:50") to false,
+                at("2026-12-20T08:00"),
+                at("2026-12-20T08:50"),
+                at("2026-12-21T08:50"),
             ),
             snapshot.wakeUps(at("2026-12-20T07:00"), 10),
         )
@@ -77,7 +77,7 @@ class SnapshotTest {
         val five = 5 * 60_000L
         val item = snapshot.reminders.first()
         val early = snapshot.copy(reminders = listOf(item.copy(mayBeEarly = true), item))
-        val moments = early.wakeUps(at("2026-12-20T07:00"), 10, five).map { it.first }
+        val moments = early.wakeUps(at("2026-12-20T07:00"), 10, five)
         assertEquals(listOf(at("2026-12-20T07:55"), at("2026-12-20T08:00")), moments)
         assertEquals(1, early.due(at("2026-12-20T07:00"), at("2026-12-20T07:55"), five).size)
         assertEquals(0, early.due(at("2026-12-20T07:00"), at("2026-12-20T07:55")).size)
@@ -136,6 +136,20 @@ class SnapshotTest {
     fun widgetChangesAtClassEdgesAndMidnight() {
         assertEquals(at("2026-12-20T10:00"), snapshot.nextBoundary(at("2026-12-20T09:00")))
         assertEquals(at("2026-12-21T00:00"), snapshot.nextBoundary(at("2026-12-20T12:00")))
+    }
+
+    /** Two routines can follow different clocks. */
+    @Test
+    fun anItemCanHaveItsOwnTimezone() {
+        val tokyo = ZoneId.of("Asia/Tokyo")
+        val own = reminder("classes", "2026-12-20T08:50", "2026-12-20T09:00")
+        val mixed =
+            Snapshot.parse(
+                json().replace("\"reminders\": [", "\"reminders\": [${own.dropLast(1)},\"zone\":\"device\"},"),
+                tokyo,
+            )
+        assertEquals(at("2026-12-20T08:50", tokyo), mixed.reminders[0].at)
+        assertEquals(at("2026-12-20T08:00"), mixed.reminders[1].at)
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.classeja.app
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
@@ -45,6 +46,9 @@ object Widgets {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 NextClassWidget().updateAll(app)
+            } catch (error: Exception) {
+                // A home screen that refuses the widget must not take the reminders down with it.
+                Log.w("ClassEJa", "Widget not updated", error)
             } finally {
                 done()
             }

@@ -50,6 +50,7 @@ class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in ACTIONS) return
         Scheduler.refresh(context, countLate = false)
+        CheckJob.schedule(context)
         val pending = goAsync()
         Widgets.refresh(context) { pending.finish() }
     }
@@ -58,6 +59,8 @@ class RescheduleReceiver : BroadcastReceiver() {
         val ACTIONS =
             setOf(
                 Intent.ACTION_BOOT_COMPLETED,
+                // Some phones send only this after a fast restart.
+                "android.intent.action.QUICKBOOT_POWERON",
                 Intent.ACTION_MY_PACKAGE_REPLACED,
                 Intent.ACTION_TIME_CHANGED,
                 Intent.ACTION_TIMEZONE_CHANGED,
