@@ -59,6 +59,7 @@ export const RESPONSE_SCHEMA = {
           title: text('Subject or course name as printed, without the type of exam'),
           code: text('Course code, such as CSE 301'),
           date: text('YYYY-MM-DD'),
+          yearGiven: { type: 'boolean', description: 'Whether the routine itself says the year' },
           start: text('HH:mm, 24-hour'),
           end: text('HH:mm, 24-hour'),
           room: text('Room, hall or building, without the word "room" or "রুম"'),
@@ -66,7 +67,7 @@ export const RESPONSE_SCHEMA = {
           group: text('Student group, only if the routine covers several'),
           shift: text('Shift, only if the routine covers several'),
         },
-        required: ['id', 'kind', 'title', 'date', 'start'],
+        required: ['id', 'kind', 'title', 'date', 'yearGiven', 'start'],
       },
     },
     periodLegend: {

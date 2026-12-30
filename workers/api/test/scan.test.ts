@@ -282,6 +282,23 @@ describe('an exam that is returned as a class too', () => {
   });
 });
 
+describe('exam dates without a year', () => {
+  const near = (days: number) =>
+    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  const lastYear = (date: string) => `${Number(date.slice(0, 4)) - 1}${date.slice(4)}`;
+
+  it.each([
+    [false, 0],
+    [true, -1],
+  ])('come closest to today, unless the year was given: %s', async (yearGiven, shift) => {
+    const soon = near(20).replace('-02-29', '-02-28');
+    const exam = { id: 'x1', kind: 'final', title: 'Physics', date: lastYear(soon), yearGiven };
+    mockFetch(answer([], { exams: [exam] }));
+    const { body } = await post({ fields: { exams: '1' } });
+    expect(body.exams).toMatchObject([{ date: shift ? lastYear(soon) : soon }]);
+  });
+});
+
 describe('rooms', () => {
   it.each([
     ['Room 402', '402'],

@@ -1,5 +1,6 @@
 import {
   CLASS_KINDS,
+  daysBetween,
   EXAM_KINDS,
   isIsoDate,
   markDisagreements,
@@ -59,14 +60,24 @@ function reader(raw: Json) {
 const known = <T extends object>(row: { [K in keyof T]: T[K] | undefined }): T =>
   Object.fromEntries(Object.entries(row).filter(([, value]) => value !== undefined)) as T;
 
-function readExam(raw: Json, index: number): DraftExam {
+/** "05/01" read in December is next January. Models get this wrong around New Year. */
+function nearestYear(date: string, day: string): string {
+  const year = Number(day.slice(0, 4));
+  const distance = (other: string) => Math.abs(daysBetween(day, other));
+  return [year - 1, year, year + 1]
+    .map((y) => `${y}${date.slice(4)}`)
+    .filter(isIsoDate)
+    .reduce((best, other) => (distance(other) < distance(best) ? other : best), date);
+}
+
+function readExam(raw: Json, index: number, day: string): DraftExam {
   const { text, time, room, date } = reader(raw);
   return known<DraftExam>({
     id: text('id') ?? `x${index + 1}`,
     kind: EXAM_KINDS.find((value) => value === raw.kind),
     title: text('title'),
     code: text('code'),
-    date,
+    date: date && raw.yearGiven !== true ? nearestYear(date, day) : date,
     start: parseTime(time('start') ?? ''),
     end: parseTime(time('end') ?? ''),
     room: room || undefined,
@@ -125,7 +136,7 @@ interface Reading {
   confidence: number;
 }
 
-function readAnswer(value: unknown): Reading {
+function readAnswer(value: unknown, day: string): Reading {
   const answer = isObject(value) ? value : {};
   const list = (key: string) =>
     Array.isArray(answer[key]) ? (answer[key] as unknown[]).filter(isObject) : [];
@@ -135,7 +146,11 @@ function readAnswer(value: unknown): Reading {
     return start && end && Number.isInteger(period) ? [{ period, start, end }] : [];
   });
   const rows = withUniqueIds(list('entries').slice(0, MAX_ENTRIES).map(readEntry));
-  const exams = withUniqueIds(list('exams').slice(0, MAX_ENTRIES).map(readExam));
+  const exams = withUniqueIds(
+    list('exams')
+      .slice(0, MAX_ENTRIES)
+      .map((row, i) => readExam(row, i, day)),
+  );
   const confidence = Number(answer.confidence);
   return {
     entries: resolvePeriods(resolveDittos(rows), periodLegend).filter(
@@ -188,7 +203,7 @@ export async function scan(
   const { images, day } = input;
   const first = await askGemini(env, scanPrompt(input), images, userKey);
   const models = [first.model];
-  const reading = readAnswer(first.value);
+  const reading = readAnswer(first.value, day);
   if (reading.entries.length === 0 && reading.exams.length === 0) throw new ApiError('no_routine');
 
   let { entries, exams } = reading;
@@ -199,7 +214,7 @@ export async function scan(
     try {
       const second = await askGemini(env, verifyPrompt(entries, exams, day), images, userKey);
       models.push(second.model);
-      const again = readAnswer(second.value);
+      const again = readAnswer(second.value, day);
       entries = combine(entries, again.entries);
       exams = combine(exams, again.exams);
       warnings.push('checked_twice');
