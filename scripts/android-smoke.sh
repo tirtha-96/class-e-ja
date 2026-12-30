@@ -50,6 +50,7 @@ adb shell dumpsys alarm | grep "$APP" > "$OUT/alarms.txt"
 grep -q "RTC_WAKEUP.*$APP" "$OUT/alarms.txt" || { echo 'NO REMINDER WAS SCHEDULED'; result=1; }
 adb shell am force-stop $APP; adb shell am start -W -n $APP/.MainActivity; sleep 8; shot 3-reopened
 see Physics || { echo 'THE CLASS IS GONE AFTER REOPENING'; result=1; }
+bash "$(dirname "$0")/android-bars.sh" 10 "$OUT" || result=1
 adb logcat -d > "$OUT/logcat.txt"
 adb shell pidof $APP > /dev/null || { echo 'APP IS NOT RUNNING'; result=1; }
 grep -q "Process: $APP" "$OUT/logcat.txt" && { echo 'THE APP CRASHED'; result=1; }

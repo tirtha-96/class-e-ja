@@ -6,6 +6,7 @@ import android.os.Process
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
@@ -48,6 +49,15 @@ class ClassEJaNativePlugin : Plugin() {
 
         @Deprecated("Deprecated in Java")
         override fun getOpacity() = PixelFormat.OPAQUE
+    }
+
+    private var windowColors: TwoColors? = null
+
+    /** Capacitor sets its own background after turning the phone, one step later. Ours comes after. */
+    override fun handleOnConfigurationChanged(newConfig: Configuration) {
+        super.handleOnConfigurationChanged(newConfig)
+        val window = activity.window.decorView
+        window.post { window.post { showWindowColors() } }
     }
 
     /** Permissions change in system settings, outside the app, so report again on every return. */
@@ -158,9 +168,20 @@ class ClassEJaNativePlugin : Plugin() {
         val top = Color.parseColor(call.getString("top"))
         val bottom = Color.parseColor(call.getString("bottom"))
         activity.runOnUiThread {
-            activity.window.decorView.background = TwoColors(top, bottom)
+            windowColors = TwoColors(top, bottom)
+            showWindowColors()
             call.resolve()
         }
+    }
+
+    /**
+     * A new background makes Android forget the room it left for the system bars, and the app's menu
+     * then lies under Android's own buttons. So that room is asked for again every time.
+     */
+    private fun showWindowColors() {
+        val window = activity.window.decorView
+        windowColors?.let { window.background = it }
+        window.requestApplyInsets()
     }
 
     @PluginMethod

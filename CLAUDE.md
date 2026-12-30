@@ -160,6 +160,7 @@ Exported data carries `schemaVersion` and goes through a migration function.
 - Native alarms are only wake-ups. Each one shows everything that came due since the last check, so simultaneous, late or missed alarms lose nothing.
 - Exact reminders use `setAlarmClock`: Android delays the other exact alarms to one per nine minutes while the phone sleeps. `CheckJob` looks every half hour for reminders that were missed.
 - `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` is asked for on phones that stop background apps. Like the updater, it must go in a Play build.
+- Setting the window background makes Android drop the room left for the system bars (WebView below 140), so `showWindowColors` asks for it again. `scripts/android-bars.sh` opens the app ten times to check the menu.
 - When the storage cannot be read, the schedule Android has is left alone.
 - Without the exact-alarm permission, reminders use a ten-minute window plus a while-idle backup.
 - A reminder time of 0 minutes means "off".
