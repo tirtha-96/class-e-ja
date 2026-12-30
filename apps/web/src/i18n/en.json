@@ -3,9 +3,9 @@
   "otherLanguage": "বাংলা",
   "home": {
     "title": "Class-e Ja! — free class routine app",
-    "description": "A free class routine app for students in Bangladesh. Scan your routine, get reminded before class, and use it without internet.",
+    "description": "A free class routine app for students in Bangladesh. Scan or paste your routine, get reminded before classes and exams, and use it without internet.",
     "headline": "Your next class, at a glance.",
-    "lead": "Take one photo of your routine. Class-e Ja! remembers which class, when and in which room, and tells you before it starts.",
+    "lead": "Take one photo of your routine, or paste it as text. Class-e Ja! remembers which class, when and in which room, and tells you before it starts.",
     "useInBrowser": "Use in browser",
     "playStore": "Coming soon to Google Play",
     "free": "100% free · No ads · No account",
@@ -39,8 +39,8 @@
     "stepsTitle": "Start in three steps",
     "steps": [
       {
-        "title": "Add a photo",
-        "text": "Use a photo or PDF of the routine on the notice board, or type it in yourself."
+        "title": "Add your routine",
+        "text": "Use a photo or PDF, paste the text from a message, or enter the classes yourself."
       },
       {
         "title": "Check it",
@@ -55,11 +55,19 @@
     "features": [
       {
         "title": "Works offline",
-        "text": "Your routine lives on your phone. Only scanning a photo needs internet."
+        "text": "Your routine lives on your phone. Only reading a photo or text needs internet."
       },
       {
         "title": "Reminders on time",
         "text": "A notification or alarm before class, and a notification when it starts. In the Android app."
+      },
+      {
+        "title": "Exams too",
+        "text": "Quiz, class test, midterm or final. You choose whether to be reminded once or twice a day before it."
+      },
+      {
+        "title": "More than one routine",
+        "text": "Keep college and coaching apart, and get reminders for both."
       },
       {
         "title": "Home screen widget",
@@ -76,12 +84,16 @@
       {
         "title": "For every institution",
         "text": "School, college, university, madrasa, polytechnic, medical and coaching."
+      },
+      {
+        "title": "The whole week at once",
+        "text": "See every day in one table, like the routine on the notice board."
       }
     ],
     "crTitle": "Class rep? Make it once, share it with everyone",
     "crText": "Build the routine, then post a QR code or link in your group. Classmates get all of it in one tap, and nobody needs an account.",
     "privacyTitle": "Your routine stays yours",
-    "privacyText": "Your routine is stored on your phone. No account, no trackers and no ads. Only if you scan a photo does it go to Google Gemini, and we tell you before that happens. We never keep the photo, only the text it contains, without knowing whose it is.",
+    "privacyText": "Your routine is stored on your phone. No account, no trackers and no ads. Only if you ask us to read a photo or text does it go to Google Gemini, and we tell you before that happens. We never keep the photo or text, only the routine found in it, without knowing whose it is.",
     "privacyLink": "Read the privacy policy",
     "faqTitle": "Questions and answers",
     "faq": [
@@ -113,7 +125,7 @@
     "terms": "Terms",
     "home": "Home"
   },
-  "updated": "Last updated: 20 December 2026",
+  "updated": "Last updated: 30 December 2026",
   "contactTitle": "Contact",
   "privacy": {
     "title": "Privacy policy",
@@ -121,15 +133,15 @@
     "sections": [
       {
         "title": "What stays on your device",
-        "text": "Routines, courses, settings and pictures waiting to be scanned are stored only on your device. There are no accounts, and we cannot see any of it."
+        "text": "Routines, courses, exams, settings, and pictures or text waiting to be read are stored only on your device. There are no accounts, and we cannot see any of it."
       },
       {
-        "title": "When you scan a picture",
-        "text": "The picture is made smaller and extra details such as its location are removed. It then goes through our server to Google Gemini, which reads the routine. We do not store the picture. We use the free version of Gemini, so Google may use the picture and the result to improve its products, and human reviewers may see them. Crop out personal details before you scan."
+        "title": "When a picture or text is read",
+        "text": "A picture is made smaller and extra details such as its location are removed. The picture or text then goes through our server to Google Gemini, which reads the routine. We do not store the picture or text. We use the free version of Gemini, so Google may use the picture, the text and the result to improve its products, and human reviewers may see them. Remove personal details first."
       },
       {
         "title": "What our server keeps",
-        "text": "To answer the same picture faster, we keep the text of the routine for up to 90 days, without knowing whose it is. For the daily limit we keep a scrambled code made from a random device id and the IP address; it changes every day and is then deleted. Beyond that we only count totals, such as scans per day."
+        "text": "To answer the same request faster, we keep the routine that was found for up to 90 days, without knowing whose it is. For the daily limit we keep a scrambled code made from a random device id and the IP address; it changes every day and is then deleted. Beyond that we only count totals, such as scans per day."
       },
       {
         "title": "Share links",
@@ -141,7 +153,7 @@
       },
       {
         "title": "App permissions",
-        "text": "Notifications and alarms: to remind you before class. Start at boot: to set reminders again after a restart. Camera: only to scan QR codes."
+        "text": "Notifications and alarms: to remind you before classes and exams. Start at boot: to set reminders again after a restart. Running in the background: so your phone does not hold reminders back. Camera: only to scan QR codes. Installing apps: to install a new version from inside the app."
       },
       {
         "title": "Deleting your data",
@@ -149,7 +161,7 @@
       },
       {
         "title": "Children",
-        "text": "School students use this app too. We never ask for a name, phone number or email. Younger students should ask an adult before scanning a picture."
+        "text": "School students use this app too. We never ask for a name, phone number or email. Younger students should ask an adult before sending a picture or text."
       }
     ]
   },
@@ -167,7 +179,7 @@
       },
       {
         "title": "Fair use",
-        "text": "Do not try to get around the daily scan limit or overload the server. Scan only pictures of routines."
+        "text": "Do not try to get around the daily scan limit or overload the server. Send only pictures or text of routines."
       },
       {
         "title": "What you share",
