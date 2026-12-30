@@ -2,10 +2,12 @@ import { isIsoDate, isTime } from './dates';
 import {
   CLASS_KINDS,
   DEFAULT_SETTINGS,
+  EXAM_KINDS,
   INSTITUTION_TYPES,
   type ClassSession,
   type Course,
   type Exam,
+  type ExamReminders,
   type Override,
   type Profile,
   type Settings,
@@ -95,6 +97,7 @@ export const parseProfile = object<Profile>({
   weekStartsOn: oneOf([6, 0, 1] as const),
   weekendDays: list<number>(weekday),
   timezone: oneOf(['Asia/Dhaka', 'device'] as const),
+  remindersOff: optional(bool),
   createdAt: text,
   updatedAt: text,
 });
@@ -132,6 +135,7 @@ export const parseExam = object<Exam>({
   id,
   profileId: id,
   courseId: optional(id),
+  kind: withDefault(oneOf(EXAM_KINDS), 'other'),
   title: text,
   date,
   start: optional(time),
@@ -159,7 +163,15 @@ export const parseSettings = object<Settings>({
   reminderStyle: withDefault(oneOf(['notify', 'alarm'] as const), DEFAULT_SETTINGS.reminderStyle),
   startNotification: withDefault(bool, DEFAULT_SETTINGS.startNotification),
   firstClassAlarm: object<Settings['firstClassAlarm']>({ enabled: bool, minutesBefore: minutes }),
-  examEveReminder: bool,
+  examReminders: withDefault(
+    object<ExamReminders>({
+      timesPerDay: oneOf([0, 1, 2] as const),
+      daysBefore: check<number>((v) => Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 30),
+      morning: time,
+      evening: time,
+    }),
+    DEFAULT_SETTINGS.examReminders,
+  ),
   vacationUntil: optional(date),
   activeProfileId: optional(id),
 });

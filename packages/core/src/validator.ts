@@ -1,5 +1,11 @@
 import { isIsoDate, isTime, toMinutes, weekdayOf } from './dates';
-import { looksLikePm, type DraftEntry, type DraftField, type PeriodTime } from './draft';
+import {
+  looksLikePm,
+  type DraftEntry,
+  type DraftExam,
+  type DraftField,
+  type PeriodTime,
+} from './draft';
 
 /** red blocks saving, amber asks for a look, info only explains. */
 export type Severity = 'red' | 'amber' | 'info';
@@ -20,7 +26,9 @@ export type IssueKey =
   | 'missingCode'
   | 'disagreement'
   | 'weekendClass'
-  | 'dittoFilled';
+  | 'dittoFilled'
+  | 'missingDate'
+  | 'pastDate';
 
 export interface Issue {
   severity: Severity;
@@ -93,6 +101,26 @@ export function validate(entries: DraftEntry[], options: ValidateOptions): Issue
     entry.repeated?.forEach((field) => report('info', field, 'dittoFilled'));
   }
   return issues;
+}
+
+/** An exam needs a subject and a date. Its time is often announced later. */
+export function validateExams(exams: DraftExam[], today: string): Issue[] {
+  return exams.flatMap((exam) => {
+    const issues: Issue[] = [];
+    const report = (severity: Severity, field: DraftField, key: IssueKey) =>
+      issues.push({ severity, field, key, entryId: exam.id });
+    const [start, end] = [minutesOf(exam.start), minutesOf(exam.end)];
+    if (!exam.title?.trim() && !exam.code?.trim()) report('red', 'title', 'missingTitle');
+    if (!exam.date || !isIsoDate(exam.date)) report('red', 'date', 'missingDate');
+    else if (exam.date < today) report('amber', 'date', 'pastDate');
+    if (start === undefined) report('amber', 'start', 'missingStart');
+    else if (looksLikePm(exam.start)) report('amber', 'start', 'probablyPm');
+    if (start !== undefined && end !== undefined && end <= start) {
+      report('red', 'end', 'endBeforeStart');
+    }
+    exam.disputed?.forEach((field) => report('amber', field, 'disagreement'));
+    return issues;
+  });
 }
 
 /** True when two entries need the same student at the same time. */

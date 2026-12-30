@@ -148,7 +148,16 @@ describe('backup', () => {
     profiles: [profile],
     courses: [algorithms],
     sessions: [session('s1')],
-    exams: [{ id: 'x1', profileId: 'p1', title: 'Final', date: '2027-01-10', start: '10:00' }],
+    exams: [
+      {
+        id: 'x1',
+        profileId: 'p1',
+        kind: 'final',
+        title: 'Final',
+        date: '2027-01-10',
+        start: '10:00',
+      },
+    ],
     overrides: [{ id: 'o1', profileId: 'p1', date: '2026-12-20', action: 'cancel' }],
     settings: { ...DEFAULT_SETTINGS, vacationUntil: '2027-01-01', activeProfileId: 'p1' },
   };

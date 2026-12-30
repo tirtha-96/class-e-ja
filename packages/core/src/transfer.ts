@@ -129,8 +129,17 @@ export function adoptRoutine(
     createdAt: stamp,
   };
   const courseIds = new Map(routine.courses.map((course) => [course.id, newId()]));
+  // Whether a routine is silent is a choice of the person who has it, not of the sender.
+  const { remindersOff: _theirs, ...shared } = routine.profile;
   return {
-    profile: { ...routine.profile, id: profileId, name, createdAt, updatedAt: stamp },
+    profile: {
+      ...shared,
+      id: profileId,
+      name,
+      createdAt,
+      updatedAt: stamp,
+      ...(replace?.remindersOff ? { remindersOff: true } : {}),
+    },
     courses: routine.courses.map((course) => ({
       ...course,
       id: courseIds.get(course.id) as string,

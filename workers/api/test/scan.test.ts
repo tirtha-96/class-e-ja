@@ -133,6 +133,7 @@ describe('a successful scan', () => {
       sessions: [
         { id: 'e1', weekday: 0, start: '09:00', end: '10:00', title: 'Physics', room: '402' },
       ],
+      exams: [],
       courses: [{ title: 'Physics' }],
       confidence: 0.95,
       warnings: [],
@@ -183,6 +184,63 @@ describe('a successful scan', () => {
       { id: 'e1-2', start: '10:00', end: '10:45', title: 'গণিত', repeated: ['title'] },
     ]);
     expect(body.periodLegend).toHaveLength(1);
+  });
+});
+
+describe('text and exams', () => {
+  const typed = (text: string, fields = {}) =>
+    post({ images: 0, fields: { text, exams: '1', ...fields } });
+  const quiz = { id: 'x1', kind: 'quiz', title: 'Physics', date: '2027-01-05', start: '10 AM' };
+
+  it('reads a typed routine once, without pictures', async () => {
+    mockFetch(answer([{ ...good, end: null }]));
+    const { status, body } = await typed('robi bar 9tay physics');
+    expect(status).toBe(200);
+    expect(body.sessions).toMatchObject([{ title: 'Physics' }]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.body.input).toHaveLength(1);
+    expect(calls[0]?.body.input?.[0]?.text).toContain('robi bar 9tay physics');
+    expect(calls[0]?.body.input?.[0]?.text).toMatch(/Today is \w+day, \d{4}-\d\d-\d\d/);
+  });
+
+  it('answers the same text again from the cache, and never stores the text', async () => {
+    mockFetch(answer());
+    await typed('my secret note');
+    expect((await typed('my secret note')).body.cacheHit).toBe(true);
+    expect((await typed('another note')).body.cacheHit).toBe(false);
+    const { results } = await env.DB.prepare('SELECT * FROM scan_cache').all();
+    expect(JSON.stringify(results)).not.toContain('secret note');
+  });
+
+  it('returns exams, and drops values that make no sense', async () => {
+    mockFetch(answer([], { exams: [quiz, { ...quiz, kind: 'party', date: 'soon', start: 'x' }] }));
+    const { body } = await typed('quiz');
+    expect(body.exams).toEqual([
+      { id: 'x1', kind: 'quiz', title: 'Physics', date: '2027-01-05', start: '10:00' },
+      { id: 'x1-2', title: 'Physics' },
+    ]);
+  });
+
+  it('compares both readings of exams in a picture', async () => {
+    mockFetch(
+      answer([], { exams: [quiz], confidence: 0.5 }),
+      answer([], { exams: [{ ...quiz, date: '2027-01-06', room: '5' }] }),
+    );
+    const { body } = await post({ fields: { exams: '1' } });
+    expect(body.exams).toMatchObject([{ date: '2027-01-05', room: '5' }]);
+    expect((body.exams as { disputed: string[] }[])[0]?.disputed).toContain('date');
+  });
+
+  it('does not send only exams to an app that cannot show them', async () => {
+    mockFetch(answer([], { exams: [quiz] }));
+    expect((await post()).body).toEqual({ error: 'no_routine' });
+  });
+
+  it('refuses empty and very long text', async () => {
+    mockFetch(answer());
+    expect((await typed('  ')).body).toEqual({ error: 'bad_request' });
+    expect((await typed('x'.repeat(8001))).body).toEqual({ error: 'too_large' });
+    expect(calls).toHaveLength(0);
   });
 });
 

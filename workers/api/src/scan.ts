@@ -1,21 +1,25 @@
 import {
   CLASS_KINDS,
+  EXAM_KINDS,
   isIsoDate,
   markDisagreements,
   parseTime,
   resolveDittos,
   resolvePeriods,
   validate,
+  validateExams,
   type DraftEntry,
-  type InstitutionType,
+  type DraftExam,
   type PeriodTime,
+  type Weekday,
 } from '@class-e-ja/core';
 import { ApiError, type Env } from './env';
-import { askGemini, type Image } from './gemini';
-import { scanPrompt, verifyPrompt } from './prompt';
+import { askGemini } from './gemini';
+import { scanPrompt, verifyPrompt, type ScanInput } from './prompt';
 
 export interface ScanResult {
   sessions: DraftEntry[];
+  exams: DraftExam[];
   courses: { code?: string; title?: string; teacher?: string }[];
   periodLegend?: PeriodTime[];
   confidence: number;
@@ -30,7 +34,7 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null;
 
 // The schema asks for the right shape, but a model is still outside input: check everything.
-function readEntry(raw: Json, index: number): DraftEntry {
+function reader(raw: Json) {
   const text = (key: string) => {
     const value = raw[key];
     return typeof value === 'string' && value.trim() ? value.trim().slice(0, 200) : undefined;
@@ -45,10 +49,35 @@ function readEntry(raw: Json, index: number): DraftEntry {
     return value && (parseTime(value) ?? value);
   };
   const date = text('date');
-  const entry = {
+  return { text, integer, time, date: date && isIsoDate(date) ? date : undefined };
+}
+
+const known = <T extends object>(row: { [K in keyof T]: T[K] | undefined }): T =>
+  Object.fromEntries(Object.entries(row).filter(([, value]) => value !== undefined)) as T;
+
+function readExam(raw: Json, index: number): DraftExam {
+  const { text, time, date } = reader(raw);
+  return known<DraftExam>({
+    id: text('id') ?? `x${index + 1}`,
+    kind: EXAM_KINDS.find((value) => value === raw.kind),
+    title: text('title'),
+    code: text('code'),
+    date,
+    start: parseTime(time('start') ?? ''),
+    end: parseTime(time('end') ?? ''),
+    room: text('room'),
+    section: text('section'),
+    group: text('group'),
+    shift: text('shift'),
+  });
+}
+
+function readEntry(raw: Json, index: number): DraftEntry {
+  const { text, integer, time, date } = reader(raw);
+  return known<DraftEntry>({
     id: text('id') ?? `e${index + 1}`,
-    weekday: integer('weekday', 0, 6),
-    date: date && isIsoDate(date) ? date : undefined,
+    weekday: integer('weekday', 0, 6) as Weekday | undefined,
+    date,
     start: time('start'),
     end: time('end'),
     period: integer('period', 0, 20),
@@ -61,14 +90,22 @@ function readEntry(raw: Json, index: number): DraftEntry {
     shift: text('shift'),
     weekType: (['both', 'A', 'B'] as const).find((value) => value === raw.weekType),
     kind: CLASS_KINDS.find((value) => value === raw.kind),
-  };
-  return Object.fromEntries(
-    Object.entries(entry).filter(([, value]) => value !== undefined),
-  ) as unknown as DraftEntry;
+  });
+}
+
+/** Ids tie issues and edits to rows, so a repeated one gets replaced. */
+function withUniqueIds<T extends { id: string }>(rows: T[]): T[] {
+  const seen = new Set<string>();
+  return rows.map((row, i) => {
+    const id = seen.has(row.id) ? `${row.id}-${i + 1}` : row.id;
+    seen.add(id);
+    return { ...row, id };
+  });
 }
 
 interface Reading {
   entries: DraftEntry[];
+  exams: DraftExam[];
   periodLegend: PeriodTime[];
   confidence: number;
 }
@@ -82,32 +119,31 @@ function readAnswer(value: unknown): Reading {
     const period = Number(row.period);
     return start && end && Number.isInteger(period) ? [{ period, start, end }] : [];
   });
-  const seen = new Set<string>();
-  const rows = list('entries')
-    .slice(0, MAX_ENTRIES)
-    .map((raw, i) => {
-      const entry = readEntry(raw, i);
-      // Ids tie issues and edits to rows, so a repeated one gets replaced.
-      const id = seen.has(entry.id) ? `${entry.id}-${i + 1}` : entry.id;
-      seen.add(id);
-      return { ...entry, id };
-    });
+  const rows = withUniqueIds(list('entries').slice(0, MAX_ENTRIES).map(readEntry));
   const confidence = Number(answer.confidence);
   return {
     entries: resolvePeriods(resolveDittos(rows), periodLegend),
+    exams: withUniqueIds(list('exams').slice(0, MAX_ENTRIES).map(readExam)),
     periodLegend,
     confidence: confidence >= 0 && confidence <= 1 ? confidence : 0,
   };
 }
 
-function needsSecondLook({ entries, periodLegend, confidence }: Reading): boolean {
+function needsSecondLook(reading: Reading, day: string): boolean {
+  const { entries, exams, periodLegend, confidence } = reading;
   // Weekends are unknown here, and they are only informational anyway.
   const issues = validate(entries, { weekendDays: [], periodLegend });
-  return confidence < SURE || issues.some((issue) => issue.severity !== 'info');
+  // An unknown time or a routine from last month is normal for exams.
+  const doubts = validateExams(exams, day).filter(
+    ({ key }) => key !== 'missingStart' && key !== 'pastDate',
+  );
+  return (
+    confidence < SURE || doubts.length > 0 || issues.some((issue) => issue.severity !== 'info')
+  );
 }
 
 /** Combines both readings: fills gaps in the first, and marks whatever they disagree on. */
-function combine(first: DraftEntry[], second: DraftEntry[]): DraftEntry[] {
+function combine<T extends DraftEntry | DraftExam>(first: T[], second: T[]): T[] {
   const byId = new Map(second.map((entry) => [entry.id, entry]));
   return markDisagreements(first, second).map((entry) => ({ ...byId.get(entry.id), ...entry }));
 }
@@ -128,24 +164,26 @@ function listCourses(entries: DraftEntry[]): ScanResult['courses'] {
 
 export async function scan(
   env: Env,
-  images: Image[],
-  institutionType: InstitutionType,
-  hints: string,
+  input: ScanInput,
   userKey: string | undefined,
 ): Promise<{ result: ScanResult; models: string[] }> {
-  const first = await askGemini(env, scanPrompt(institutionType, hints), images, userKey);
+  const { images, day } = input;
+  const first = await askGemini(env, scanPrompt(input), images, userKey);
   const models = [first.model];
   const reading = readAnswer(first.value);
-  if (reading.entries.length === 0) throw new ApiError('no_routine');
+  if (reading.entries.length === 0 && reading.exams.length === 0) throw new ApiError('no_routine');
 
-  let { entries } = reading;
+  let { entries, exams } = reading;
   const warnings: ScanResult['warnings'] = [];
   if (reading.confidence < SURE) warnings.push('low_confidence');
-  if (needsSecondLook(reading)) {
+  // Typed text is never hard to read: what is missing in it stays missing.
+  if (images.length > 0 && needsSecondLook(reading, day)) {
     try {
-      const second = await askGemini(env, verifyPrompt(entries), images, userKey);
+      const second = await askGemini(env, verifyPrompt(entries, exams, day), images, userKey);
       models.push(second.model);
-      entries = combine(entries, readAnswer(second.value).entries);
+      const again = readAnswer(second.value);
+      entries = combine(entries, again.entries);
+      exams = combine(exams, again.exams);
       warnings.push('checked_twice');
     } catch {
       // The first reading is still useful: the student reviews everything before saving.
@@ -154,6 +192,7 @@ export async function scan(
   return {
     result: {
       sessions: entries,
+      exams,
       courses: listCourses(entries),
       ...(reading.periodLegend.length > 0 ? { periodLegend: reading.periodLegend } : {}),
       confidence: reading.confidence,

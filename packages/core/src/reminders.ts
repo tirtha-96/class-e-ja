@@ -1,6 +1,6 @@
-import { addDays, fromMinutes, instantOf, toMinutes, zoneOf } from './dates';
+import { addDays, daysBetween, fromMinutes, instantOf, toMinutes, zoneOf } from './dates';
 import {
-  examCountdowns,
+  sortExams,
   upcomingDays,
   type DayPlan,
   type EngineOptions,
@@ -9,15 +9,22 @@ import {
 } from './engine';
 import type { Exam, Settings } from './types';
 
-/** Exam reminders arrive in the evening, while there is still time to pack a bag. */
-export const EXAM_REMINDER_TIME = '20:00';
+/** On the day itself, the second reminder comes this long before the first exam. */
+export const EXAM_SOON_MINUTES = 60;
+
+export interface NearExam {
+  exam: Exam;
+  daysLeft: number;
+}
 
 /** A reminder at a local date and time, in the routine's timezone. */
 export type Reminder = { date: string; time: string } & (
   | { kind: 'class' | 'firstClass'; occurrence: Occurrence; minutesBefore: number }
   /** The class starts now. `next` is the class after it on the same day. */
   | { kind: 'start'; occurrence: Occurrence; next: Occurrence | undefined }
-  | { kind: 'exam'; exam: Exam }
+  /** Everything coming up, soonest first, in one message. Never empty. */
+  | { kind: 'exams'; exams: NearExam[] }
+  | { kind: 'examSoon'; exam: Exam; minutesBefore: number }
 );
 
 export interface Schedule {
@@ -32,6 +39,45 @@ function before(date: string, time: string, minutes: number): { date: string; ti
   return total >= 0
     ? { date, time: fromMinutes(total) }
     : { date: addDays(date, -1), time: fromMinutes(total + 24 * 60) };
+}
+
+/**
+ * One or two reminders a day while an exam is near. On the exam day the first comes in the morning,
+ * and the second an hour before the exam.
+ */
+function examReminders(
+  routine: Routine,
+  { timesPerDay, daysBefore, morning, evening }: Settings['examReminders'],
+  dates: string[],
+): Reminder[] {
+  if (timesPerDay === 0) return [];
+  const sorted = sortExams(routine.exams);
+  return dates.flatMap((date): Reminder[] => {
+    const near = sorted
+      .map((exam) => ({ exam, daysLeft: daysBetween(date, exam.date) }))
+      .filter(({ daysLeft }) => daysLeft >= 0 && daysLeft <= daysBefore);
+    const later = near.filter(({ daysLeft }) => daysLeft > 0);
+    if (near.length === 0) return [];
+    if (near.length === later.length) {
+      const times = timesPerDay === 2 ? [morning, evening] : [evening];
+      return times.map((time) => ({ kind: 'exams', exams: near, date, time }));
+    }
+    const first = near.find(({ exam, daysLeft }) => daysLeft === 0 && exam.start)?.exam;
+    const soon =
+      first?.start && fromMinutes(Math.max(0, toMinutes(first.start) - EXAM_SOON_MINUTES));
+    // An early exam moves the morning reminder forward, or it would come too late.
+    const time = soon && soon < morning ? soon : morning;
+    const list: Reminder[] = [{ kind: 'exams', exams: near, date, time }];
+    if (timesPerDay === 2) {
+      if (first && soon && soon > time) {
+        const minutesBefore = EXAM_SOON_MINUTES;
+        list.push({ kind: 'examSoon', exam: first, minutesBefore, date, time: soon });
+      } else if (later.length > 0) {
+        list.push({ kind: 'exams', exams: later, date, time: evening });
+      }
+    }
+    return list;
+  });
 }
 
 /** Everything native code needs for the next `dayCount` days. */
@@ -73,13 +119,8 @@ export function buildSchedule(
     }
   }
 
-  if (settings.examEveReminder) {
-    for (const { exam } of examCountdowns(routine, options)) {
-      const date = addDays(exam.date, -1);
-      if (options.vacationUntil && date < options.vacationUntil) continue;
-      reminders.push({ kind: 'exam', exam, date, time: EXAM_REMINDER_TIME });
-    }
-  }
+  const awake = days.filter((day) => !day.isVacation).map((day) => day.date);
+  reminders.push(...examReminders(routine, settings.examReminders, awake));
 
   const zone = routine.profile.timezone;
   const now = options.now.getTime();

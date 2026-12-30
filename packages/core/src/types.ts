@@ -13,6 +13,18 @@ export type InstitutionType = (typeof INSTITUTION_TYPES)[number];
 export const CLASS_KINDS = ['lecture', 'lab', 'tutorial', 'other'] as const;
 export type ClassKind = (typeof CLASS_KINDS)[number];
 
+export const EXAM_KINDS = [
+  'quiz',
+  'classTest',
+  'midterm',
+  'final',
+  'practical',
+  'viva',
+  'assignment',
+  'other',
+] as const;
+export type ExamKind = (typeof EXAM_KINDS)[number];
+
 /** 0 = Sunday … 6 = Saturday, like `Date.getDay()`. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type WeekType = 'both' | 'A' | 'B';
@@ -31,6 +43,8 @@ export interface Profile {
   weekStartsOn: 6 | 0 | 1;
   weekendDays: number[];
   timezone: 'Asia/Dhaka' | 'device';
+  /** This routine stays silent. All others remind, whichever one is on the screen. */
+  remindersOff?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -63,6 +77,7 @@ export interface Exam {
   id: string;
   profileId: string;
   courseId?: string;
+  kind: ExamKind;
   title: string;
   date: string;
   start?: string;
@@ -82,6 +97,15 @@ export interface Override {
   note?: string;
 }
 
+export interface ExamReminders {
+  /** 0 turns them off. */
+  timesPerDay: 0 | 1 | 2;
+  /** How many days before the exam they start. 0 is only the day itself. */
+  daysBefore: number;
+  morning: string;
+  evening: string;
+}
+
 export interface Settings {
   language: 'bn' | 'en';
   banglaNumerals: boolean;
@@ -92,7 +116,7 @@ export interface Settings {
   reminderStyle: 'notify' | 'alarm';
   startNotification: boolean;
   firstClassAlarm: { enabled: boolean; minutesBefore: number };
-  examEveReminder: boolean;
+  examReminders: ExamReminders;
   /** Classes resume on this ISO date. */
   vacationUntil?: string;
   activeProfileId?: string;
@@ -106,7 +130,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reminderStyle: 'notify',
   startNotification: true,
   firstClassAlarm: { enabled: false, minutesBefore: 60 },
-  examEveReminder: true,
+  examReminders: { timesPerDay: 1, daysBefore: 1, morning: '08:00', evening: '20:00' },
 };
 
 /** Dark enough for white text on top (WCAG AA). */

@@ -5,13 +5,15 @@ import { verifyClient } from './client';
 import { ApiError, type Env } from './env';
 import type { Image } from './gemini';
 import { PROMPT_VERSION } from './prompt';
-import { scan } from './scan';
-import { count, hashParts, readCache, reserve, writeCache } from './storage';
+import { scan, type ScanResult } from './scan';
+import { count, hashParts, readCache, reserve, today, writeCache } from './storage';
 
 const MAX_IMAGES = 4;
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const MAX_BODY_BYTES = MAX_IMAGES * MAX_IMAGE_BYTES + 64 * 1024;
 const MAX_HINTS = 300;
+/** A long routine is about 3000 characters. */
+const MAX_TEXT = 8000;
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -45,7 +47,10 @@ async function readForm(request: Request) {
     throw new ApiError('bad_request');
   });
   const files = form.getAll('images[]').filter((value) => value instanceof File);
-  if (files.length === 0 || files.length > MAX_IMAGES) throw new ApiError('bad_request');
+  const typed = form.get('text');
+  const text = typeof typed === 'string' ? typed.trim() : '';
+  if (text.length > MAX_TEXT) throw new ApiError('too_large');
+  if (files.length > MAX_IMAGES || (files.length === 0 && !text)) throw new ApiError('bad_request');
   const images = await Promise.all(
     files.map(async (file): Promise<Image> => {
       if (file.size > MAX_IMAGE_BYTES) throw new ApiError('too_large');
@@ -60,9 +65,18 @@ async function readForm(request: Request) {
   const hints = form.get('hints');
   return {
     images,
+    text,
+    // Apps before 1.3 cannot show exams.
+    wantsExams: form.get('exams') === '1',
     institutionType,
     hints: typeof hints === 'string' ? hints.trim().slice(0, MAX_HINTS) : '',
   };
+}
+
+/** What this app can use. A picture with only exams is no use to an app that does not know them. */
+function resultFor(wantsExams: boolean, result: ScanResult): ScanResult {
+  if (!wantsExams && result.sessions.length === 0) throw new ApiError('no_routine');
+  return result;
 }
 
 app.post('/v1/scan', async (c) => {
@@ -73,31 +87,35 @@ app.post('/v1/scan', async (c) => {
   const client = c.req.header('x-client') ?? 'web';
   await verifyClient(c.env, client, c.req.header('x-turnstile-token'), ip);
 
-  const { images, institutionType, hints } = await readForm(c.req.raw);
+  const { images, text, wantsExams, institutionType, hints } = await readForm(c.req.raw);
+  const day = today();
   const key = await hashParts([
     `v${PROMPT_VERSION}`,
     institutionType,
     hints,
+    // "Quiz tomorrow" means something else every day.
+    text && `${day}:${text}`,
     ...images.map((image) => image.bytes),
   ]);
   const cached = await readCache(c.env, key);
   if (cached) {
     c.executionCtx.waitUntil(count(c.env, 'scan', 'cache_hit'));
-    return c.json({ ...cached, cacheHit: true });
+    return c.json({ ...resultFor(wantsExams, cached), cacheHit: true });
   }
 
   // The user's own Gemini key has its own limits. It is used for this request and then forgotten.
   const userKey = c.req.header('x-gemini-key') || undefined;
   const reservation = userKey ? undefined : await reserve(c.env, device, ip);
   try {
-    const { result, models } = await scan(c.env, images, institutionType, hints, userKey);
+    const input = { images, text, institutionType, hints, day };
+    const { result, models } = await scan(c.env, input, userKey);
     c.executionCtx.waitUntil(
       Promise.all([
         writeCache(c.env, key, result),
         count(c.env, 'scan', ...models.map((model) => `model:${model}`)),
       ]),
     );
-    return c.json({ ...result, cacheHit: false });
+    return c.json({ ...resultFor(wantsExams, result), cacheHit: false });
   } catch (error) {
     // Reading a photo without a routine did use the quota. An outage is not the student's fault.
     if (!(error instanceof ApiError && error.code === 'no_routine')) await reservation?.refund();

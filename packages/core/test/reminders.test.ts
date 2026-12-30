@@ -68,15 +68,61 @@ describe('buildSchedule', () => {
     ]);
   });
 
-  it('reminds on the evening before an exam', () => {
-    const data = routine({
-      exams: [
-        { id: 'x', profileId: 'p1', title: 'Final', date: '2026-12-24' },
-        { id: 'today', profileId: 'p1', title: 'Quiz', date: '2026-12-20' },
-      ],
+  describe('exams', () => {
+    const final = {
+      id: 'x',
+      profileId: 'p1',
+      kind: 'final' as const,
+      title: 'Final',
+      date: '2026-12-24',
+      start: '10:00',
+    };
+    const exams = (changes: Partial<Settings['examReminders']>, list = [final]) =>
+      reminders(routine({ exams: list }), '2026-12-20T09:00', {
+        examReminders: { ...DEFAULT_SETTINGS.examReminders, ...changes },
+      });
+
+    it('reminds once a day: the evening before, and the morning of the exam', () => {
+      expect(exams({})).toEqual(['exams 2026-12-23 20:00', 'exams 2026-12-24 08:00']);
     });
-    expect(reminders(data, '2026-12-20T08:00')).toEqual(['exam 2026-12-23 20:00']);
-    expect(reminders(data, '2026-12-20T08:00', { examEveReminder: false })).toEqual([]);
+
+    it('reminds twice a day, the last time an hour before the exam', () => {
+      expect(exams({ timesPerDay: 2 })).toEqual([
+        'exams 2026-12-23 08:00',
+        'exams 2026-12-23 20:00',
+        'exams 2026-12-24 08:00',
+        'examSoon 2026-12-24 09:00',
+      ]);
+    });
+
+    it('can start days earlier, only on the day itself, or not at all', () => {
+      expect(exams({ daysBefore: 3 })).toHaveLength(4);
+      expect(exams({ daysBefore: 0 })).toEqual(['exams 2026-12-24 08:00']);
+      expect(exams({ timesPerDay: 0 })).toEqual([]);
+    });
+
+    it('comes earlier when the exam is early, and never more often than asked', () => {
+      expect(exams({ timesPerDay: 2, daysBefore: 0 }, [{ ...final, start: '08:30' }])).toEqual([
+        'exams 2026-12-24 07:30',
+      ]);
+      const next = { ...final, id: 'y', date: '2026-12-25' };
+      expect(
+        exams({ timesPerDay: 2 }, [next, final]).filter((r) => r.includes('12-24')),
+      ).toHaveLength(2);
+      expect(exams({}, [next, final]).filter((r) => r.includes('12-24'))).toHaveLength(1);
+    });
+
+    it('reminds of tomorrow in the evening when the time of today is unknown', () => {
+      const { start: _none, ...open } = final;
+      const next = { ...final, id: 'y', date: '2026-12-25' };
+      const all = { ...DEFAULT_SETTINGS, examReminders: { ...DEFAULT_SETTINGS.examReminders } };
+      all.examReminders.timesPerDay = 2;
+      const data = routine({ exams: [open, next] });
+      const list = buildSchedule(data, all, at('2026-12-24T09:00'), 1).reminders;
+      expect(list).toMatchObject([
+        { kind: 'exams', time: '20:00', exams: [{ exam: { id: 'y' }, daysLeft: 1 }] },
+      ]);
+    });
   });
 
   it('is silent during a vacation and starts again when classes resume', () => {
@@ -84,13 +130,14 @@ describe('buildSchedule', () => {
       ...sunday,
       sessions: [...sunday.sessions, session('thu', { weekday: 4 })],
       exams: [
-        { id: 'x', profileId: 'p1', title: 'Early', date: '2026-12-22' },
-        { id: 'y', profileId: 'p1', title: 'Late', date: '2026-12-25' },
+        { id: 'x', profileId: 'p1', kind: 'quiz' as const, title: 'Early', date: '2026-12-22' },
+        { id: 'y', profileId: 'p1', kind: 'quiz' as const, title: 'Late', date: '2026-12-25' },
       ],
     };
     expect(reminders(data, '2026-12-20T08:00', {}, '2026-12-24')).toEqual([
       'class 2026-12-24 08:50',
-      'exam 2026-12-24 20:00',
+      'exams 2026-12-24 20:00',
+      'exams 2026-12-25 08:00',
     ]);
   });
 

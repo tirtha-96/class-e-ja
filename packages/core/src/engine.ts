@@ -196,15 +196,18 @@ export function todayView(routine: Routine, options: EngineOptions): TodayView {
   };
 }
 
+export function sortExams(exams: Exam[]): Exam[] {
+  const key = (exam: Exam) => `${exam.date} ${exam.start ?? ''}`;
+  return [...exams].sort((a, b) => key(a).localeCompare(key(b)));
+}
+
 /** Exams that are today or later, soonest first, with whole calendar days left. */
 export function examCountdowns(
   routine: Routine,
   options: EngineOptions,
 ): { exam: Exam; daysLeft: number }[] {
   const today = todayOf(routine, options);
-  const sortKey = (exam: Exam) => `${exam.date} ${exam.start ?? ''}`;
-  return routine.exams
+  return sortExams(routine.exams)
     .filter((exam) => exam.date >= today)
-    .sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
     .map((exam) => ({ exam, daysLeft: daysBetween(today, exam.date) }));
 }

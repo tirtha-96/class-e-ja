@@ -218,6 +218,7 @@ describe('upcoming days and exams', () => {
     const exam = (id: string, date: string, start?: string) => ({
       id,
       profileId: 'p1',
+      kind: 'final' as const,
       title: id,
       date,
       ...(start ? { start } : {}),
